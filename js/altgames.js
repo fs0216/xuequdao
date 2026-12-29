@@ -11,6 +11,7 @@
   var soundOn = true;
   var audioCtx = null;
   var lastFrame = performance.now();
+  var reactionTimer = null;
 
   function loadStore() {
     try {
@@ -41,6 +42,38 @@
   function sfxGood() { tone(523, 0.1, 'sine', 0.04); tone(659, 0.1, 'sine', 0.04, 0.08); tone(880, 0.18, 'sine', 0.045, 0.16); }
   function sfxBad() { tone(210, 0.12, 'triangle', 0.035); tone(155, 0.18, 'triangle', 0.03, 0.1); }
   function sfxWin() { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'sine', 0.05, i * 0.11); }); }
+
+  function renderArcadeVisual(q, visualSelector, cardSelector) {
+    var visual = q && (q.visual || (q.question && q.question.visual));
+    var visualHtml = visual && window.MathVisuals ? window.MathVisuals.render(visual) : '';
+    var box = $(visualSelector), card = $(cardSelector);
+    box.hidden = !visualHtml;
+    box.innerHTML = visualHtml;
+    box.dataset.visualType = visual ? visual.type : '';
+    card.classList.toggle('has-visual', Boolean(visualHtml));
+    card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+    var reaction = $('.arcade-reaction', card);
+    if (reaction) { reaction.className = 'arcade-reaction'; reaction.textContent = ''; }
+  }
+  function showArcadeReaction(reactionSelector, cardSelector, kind, title, detail) {
+    var reaction = $(reactionSelector), card = $(cardSelector);
+    clearTimeout(reactionTimer);
+    reaction.innerHTML = '';
+    var spark = document.createElement('i'); spark.textContent = kind === 'bad' ? '💭' : kind === 'super' ? '⚡' : '🌟';
+    var heading = document.createElement('strong'); heading.textContent = title;
+    var note = document.createElement('small'); note.textContent = detail || '';
+    reaction.appendChild(spark); reaction.appendChild(heading); reaction.appendChild(note);
+    reaction.className = 'arcade-reaction';
+    void reaction.offsetWidth;
+    reaction.className = 'arcade-reaction show ' + kind;
+    card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+    void card.offsetWidth;
+    card.classList.add('reaction-' + kind);
+    reactionTimer = setTimeout(function () {
+      reaction.className = 'arcade-reaction';
+      card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+    }, 1100);
+  }
 
   function stop() {
     if (current) current.runId++;
@@ -88,6 +121,7 @@
     var q = API.createQuestion(current.stage);
     current.questionNo++; current.question = q; current.locked = false; current.nextAt = 0;
     $('#rocketQuestionText').textContent = q.prompt; $('#rocketSkill').textContent = q.skill; $('#rocketQNum').textContent = '第 ' + current.questionNo + ' 题';
+    renderArcadeVisual(q, '#rocketVisual', '#rocketQuestionCard');
     $('#rocketFeedback').hidden = true;
     $('#rocketOptions').innerHTML = q.options.map(function (option, index) {
       return '<button class="game-option" data-rocket-option="' + index + '"><i>' + CHOICE_KEYS[index] + '</i><span>' + option + '</span></button>';
@@ -111,12 +145,14 @@
       current.score += 100 + Math.min(100, (current.combo - 1) * 20);
       $('#rocketFeedbackTitle').textContent = current.combo >= 3 ? '超级冲刺！航程 +' + bonus + '%' : '答对了！火箭加速 +' + bonus + '%';
       $('#rocketFeedbackText').textContent = q.explanation;
+      showArcadeReaction('#rocketReaction', '#rocketQuestionCard', current.combo >= 3 ? 'super' : 'good', current.combo >= 3 ? '连对 ×' + current.combo + '，超级冲刺！' : '答对啦！', '火箭加速 +' + bonus + '%  ·  得分 +' + (100 + Math.min(100, (current.combo - 1) * 20)));
       var pop = $('#rocketSpeedPop'); pop.textContent = current.combo >= 3 ? '超级冲刺 +' + bonus + '%' : '加速 +' + bonus + '%';
       pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show'); sfxGood();
       if (current.progress >= 100) { current.pendingWin = true; current.finishAt = current.elapsed + 0.65; }
       else current.nextAt = current.elapsed + 0.7;
     } else {
       current.combo = 0; current.progress = Math.max(0, current.progress - 2);
+      showArcadeReaction('#rocketReaction', '#rocketQuestionCard', 'bad', '差一点！', '正确航线应选：' + q.answer);
       $('#rocketFeedbackTitle').textContent = '火箭后退 2%！正确答案是：' + q.answer;
       $('#rocketFeedbackText').textContent = q.explanation; sfxBad(); current.nextAt = current.elapsed + 1.65;
     }
@@ -177,6 +213,7 @@
     var q = API.createQuestion(current.stage);
     current.questionNo++; current.question = q; current.locked = false; current.nextAt = 0;
     $('#bubbleQuestionText').textContent = q.prompt; $('#bubbleSkill').textContent = q.skill; $('#bubbleQNum').textContent = '第 ' + current.questionNo + ' 题'; $('#bubbleFeedback').hidden = true;
+    renderArcadeVisual(q, '#bubbleVisual', '#bubbleQuestionCard');
     var positions = shuffle([3, 26, 49, 72]);
     var durations = [6.1, 6.8, 7.3, 6.5], delays = [-0.4, -2.2, -4.1, -1.4];
     $('#bubbleField').innerHTML = q.options.map(function (option, index) {
@@ -194,12 +231,14 @@
       var bonus = current.combo >= 3 ? 30 : 0; current.score += 100 + bonus;
       $('#bubbleFeedbackTitle').textContent = current.combo >= 3 ? '连对奖励！+' + (100 + bonus) : '戳对啦！+100';
       $('#bubbleFeedbackText').textContent = q.explanation;
+      showArcadeReaction('#bubbleReaction', '#bubbleQuestionCard', current.combo >= 3 ? 'super' : 'good', current.combo >= 3 ? '连对 ×' + current.combo + '！' : '答对啦！', '+' + (100 + bonus) + ' 分  ·  泡泡命中 ' + current.hits + '/' + current.goal);
       var scorePop = $('#bubbleScorePop'); scorePop.textContent = '+' + (100 + bonus); scorePop.classList.remove('show'); void scorePop.offsetWidth; scorePop.classList.add('show'); sfxGood();
       $$('.bubble-btn', $('#bubbleField')).forEach(function (b) { if (b !== button) b.disabled = true; });
       if (current.hits >= current.goal) { current.pendingWin = true; current.finishAt = current.elapsed + 0.55; }
       else current.nextAt = current.elapsed + 0.65;
     } else {
       button.classList.add('bad'); current.combo = 0; current.timeLeft = Math.max(0, current.timeLeft - 2);
+      showArcadeReaction('#bubbleReaction', '#bubbleQuestionCard', 'bad', '别着急，再记一遍', '正确答案藏在：' + q.answer);
       $('#bubbleFeedbackTitle').textContent = '戳错啦，时间 -2 秒！正确答案是：' + q.answer;
       $('#bubbleFeedbackText').textContent = q.explanation; sfxBad();
       $$('.bubble-btn', $('#bubbleField')).forEach(function (b) { b.disabled = true; });

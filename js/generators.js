@@ -253,7 +253,7 @@
     }
     const groups = [['🍎', '水果'], ['🥕', '蔬菜'], ['🚗', '交通工具'], ['✏️', '文具']];
     const active = shuffle(groups).slice(0, 3);
-    const counts = [rand(2, 5), rand(2, 5), rand(2, 5)];
+    const counts = shuffle([2, 3, 4, 5]).slice(0, 3);
     let items = [];
     active.forEach((g, i) => { for (let k = 0; k < counts[i]; k += 1) items.push(g[0]); });
     items = shuffle(items);
@@ -278,14 +278,15 @@
   G.pattern = function (cfg = {}) {
     const level = cfg.level || 1;
     if (Math.random() < 0.45) {
-      const shapes = shuffle(['🔺', '🔵', '🟡', '🟩', '⭐']).slice(0, level === 1 ? 2 : 3);
+      const palette = ['🔺', '🔵', '🟡', '🟩', '⭐'];
+      const shapes = shuffle(palette).slice(0, level === 1 ? 2 : 3);
       const repeat = level === 1 ? 3 : 2;
       const seq = [];
       for (let r = 0; r < repeat; r += 1) seq.push(...shapes);
       seq.push(shapes[0]);
       const ans = shapes[1];
       const visItems = [...seq, '❓'];
-      const options = shapes;
+      const options = shuffle([...shapes.filter((x) => x !== ans), ...palette.filter((x) => !shapes.includes(x))]).slice(0, 3);
       return choice(`找规律，接下来应该放什么图形？`, ans, options.filter((x) => x !== ans), `图形按“${shapes.join('、')}”为一组重复出现，所以下一个是 ${ans}。`, { type: 'sequence', items: visItems, label: '找规律' });
     }
     const step = level === 1 ? pick([2, 5, 10]) : pick([3, 4, 6, 9]);
@@ -472,7 +473,7 @@
   G.data = function (cfg = {}) {
     const mode = cfg.mode || 'simple';
     if (mode === 'pictograph') {
-      const labels = ['红花', '黄花', '蓝花', '紫花'], values = [rand(3, 8), rand(3, 8), rand(3, 8), rand(3, 8)];
+      const labels = ['红花', '黄花', '蓝花', '紫花'], values = shuffle([3, 4, 5, 6, 7, 8]).slice(0, 4);
       const max = Math.max(...values), min = Math.min(...values), target = rand(0, 3);
       if (Math.random() < 0.5) return input(`象形图中，1 颗星表示 1 盆花。${labels.map((l, i) => `${l}有 ${values[i]} 盆`).join('，')}。四种花一共有多少盆？`, values.reduce((a, b) => a + b, 0), `把四种花的盆数相加：${values.join(' + ')} = ${values.reduce((a, b) => a + b, 0)} 盆。象形图能让我们一眼看出数量的多少。`, { type: 'pictograph', labels, values, icon: '⭐' });
       if (Math.random() < 0.5) return choice('从象形图中看，哪一种花最多？', labels[values.indexOf(max)], labels.filter((_, i) => values[i] !== max), `象形图中${labels[values.indexOf(max)]}的星星最多，有 ${max} 盆，所以数量最多。`, { type: 'pictograph', labels, values, icon: '⭐' });
@@ -487,7 +488,7 @@
     if (mode === 'double') {
       const a = [rand(6, 15), rand(6, 15)], b = [rand(6, 15), rand(6, 15)];
       const diff = Math.abs((a[0] + a[1]) - (b[0] + b[1]));
-      return input(`一班男生 ${a[0]} 人、女生 ${a[1]} 人；二班男生 ${b[0]} 人、女生 ${b[1]} 人。一班比二班多多少人？`, diff, `一班共 ${a[0] + a[1]} 人，二班共 ${b[0] + b[1]} 人，相差 ${diff} 人。`, { type: 'table', headers: ['班级', '男生', '女生'], rows: [['一班', a[0], a[1]], ['二班', b[0], b[1]]] });
+      return input(`一班男生 ${a[0]} 人、女生 ${a[1]} 人；二班男生 ${b[0]} 人、女生 ${b[1]} 人。两个班相差多少人？`, diff, `一班共 ${a[0] + a[1]} 人，二班共 ${b[0] + b[1]} 人，两个班相差 ${diff} 人。`, { type: 'table', headers: ['班级', '男生', '女生'], rows: [['一班', a[0], a[1]], ['二班', b[0], b[1]]] });
     }
     if (mode === 'bar' || mode === 'line' || mode === 'pie') {
       const labels = ['周一', '周二', '周三', '周四'];
@@ -595,8 +596,7 @@
     if (level === 1) {
       const people = shuffle(['小明', '小红', '小刚', '小丽']).slice(0, 3);
       const fruits = shuffle([['🍎', '苹果'], ['🍐', '梨'], ['🍌', '香蕉']]);
-      const map = [[people[0], fruits[0]], [people[1], fruits[2]], [people[2], fruits[1]]];
-      return choice(`${people[0]}说：“我喜欢${fruits[0][1]}。” ${people[1]}说：“我不喜欢${fruits[1][1]}。” 那么${people[2]}喜欢什么水果？`, fruits[1][1], [fruits[0][1], fruits[2][1], '无法确定'], `${people[0]}喜欢${fruits[0][1]}。剩下梨和香蕉，${people[1]}不喜欢梨，只能喜欢香蕉；所以${people[2]}喜欢梨。`, { type: 'logicPeople', people, icons: [fruits[0][0], fruits[1][0], fruits[2][0]] });
+      return choice(`${people[0]}说：“我喜欢${fruits[0][1]}。” ${people[1]}说：“我不喜欢${fruits[1][1]}。” 三人喜欢的水果各不相同，那么${people[2]}喜欢什么水果？`, fruits[1][1], [fruits[0][1], fruits[2][1], '无法确定'], `${people[0]}喜欢${fruits[0][1]}，剩下${fruits[1][1]}和${fruits[2][1]}。${people[1]}不喜欢${fruits[1][1]}，只能喜欢${fruits[2][1]}；所以${people[2]}喜欢${fruits[1][1]}。`, { type: 'logicPeople', people, icons: ['👦', '👧', '🧒'] });
     }
     if (level === 2) {
       const both = rand(4, 8), mathOnly = rand(5, 10), scienceOnly = rand(4, 9);
@@ -611,7 +611,7 @@
   // 21. 倍的认识
   G.times = function () {
     const base = rand(3, 9), k = rand(2, 5), total = base * k;
-    if (Math.random() < 0.5) return input(`红花有 ${base} 朵，黄花的朵数是红花的 ${k} 倍。黄花有多少朵？`, total, `求一个数的几倍是多少，用乘法：${base} × ${k} = ${total} 朵。`, objects('🌼', k, `每份 ${base} 朵`));
+    if (Math.random() < 0.5) return input(`红花有 ${base} 朵，黄花的朵数是红花的 ${k} 倍。黄花有多少朵？`, total, `求一个数的几倍是多少，用乘法：${base} × ${k} = ${total} 朵。`, { type: 'array', rows: k, cols: base });
     return input(`黄花有 ${total} 朵，红花有 ${base} 朵。黄花的朵数是红花的几倍？`, k, `求一个数是另一个数的几倍，用除法：${total} ÷ ${base} = ${k} 倍。`);
   };
 
@@ -667,8 +667,8 @@
     if (mode === 'meaning') {
       const d = pick([2, 3, 4, 5, 6, 8, 10]), k = pick([2, 3, 4, 5]), n = rand(1, d - 1);
       if (Math.random() < 0.5) return choice(`与 ${n}/${d} 相等的分数是哪一个？`, `${n * k}/${d * k}`, [`${n + k}/${d + k}`, `${n * k}/${d}`, `${n}/${d * k}`], `分数的分子和分母同时乘相同的数（0 除外），分数大小不变：${n}/${d} = ${n * k}/${d * k}。`, { type: 'fractionCompare', a: [n, d], b: [n * k, d * k] });
-      const mul = rand(2, 5), num = n * mul, den = d * mul;
-      return choice(`把 ${num}/${den} 约成最简分数，结果是多少？`, fraction(n, d), [`${n + 1}/${d}`, `${n}/${d + 1}`, `${num}/${den}`], `${num} 和 ${den} 的最大公因数是 ${mul}，分子分母同时除以 ${mul}，得到 ${fraction(n, d)}。`);
+      const mul = rand(2, 5), num = n * mul, den = d * mul, common = gcd(num, den);
+      return choice(`把 ${num}/${den} 约成最简分数，结果是多少？`, fraction(num, den), [`${n + 1}/${d}`, `${n}/${d + 1}`, `${num}/${den}`], `${num} 和 ${den} 的最大公因数是 ${common}，分子分母同时除以 ${common}，得到 ${fraction(num, den)}。`);
     }
     const op = mode;
     if (op === 'addsub') {
@@ -854,8 +854,11 @@
     }
     if (mode === 2) { const a = pick([4, 6, 8, 9, 10, 12]), b = pick([15, 18, 20, 24, 30]); return input(`${a} 和 ${b} 的最大公因数是多少？`, gcd(a, b), `先分别找两个数的因数，再找公因数中最大的一个，${a} 和 ${b} 的最大公因数是 ${gcd(a, b)}。`); }
     if (mode === 3) { const a = pick([4, 6, 8, 9, 10, 12]), b = pick([15, 18, 20, 24, 30]); return input(`${a} 和 ${b} 的最小公倍数是多少？`, lcm(a, b), `先找较大数的倍数，再找其中也是另一个数的倍数的最小数，${a} 和 ${b} 的最小公倍数是 ${lcm(a, b)}。`); }
-    const n = pick([2, 3, 5, 6, 9]), m = rand(6, 15);
-    return choice(`在 12、15、18、20 中，哪个数是 ${n} 的倍数？`, [12, 15, 18, 20].find((x) => x % n === 0), [12, 15, 18, 20].filter((x) => x % n !== 0).slice(0, 3), `用每个数除以 ${n}，能除尽且没有余数的就是 ${n} 的倍数。`);
+    const n = pick([2, 3, 4, 5, 6, 9]);
+    const pool = [12, 15, 18, 20, 21, 24, 25, 28, 30];
+    const multiple = pick(pool.filter((x) => x % n === 0));
+    const choices = shuffle([multiple, ...shuffle(pool.filter((x) => x % n !== 0)).slice(0, 3)]);
+    return choice(`在 ${choices.join('、')} 中，哪个数是 ${n} 的倍数？`, multiple, choices.filter((x) => x !== multiple), `用每个数除以 ${n}，能除尽且没有余数的就是 ${n} 的倍数。`);
   };
 
   // 34. 圆
@@ -922,7 +925,7 @@
     if (Math.random() < 0.5) return input(`解比例：${a} : ${b} = ${c} : x，x = （　）`, b * k, `根据比例的基本性质，内项积等于外项积：${b} × ${c} = ${a} × x，所以 x = ${b * k}。`);
     const speed = rand(40, 80), time = rand(2, 6), actualTime = time + rand(1, 3);
     const distance = speed * time, actualSpeed = distance / actualTime;
-    return input(`一辆汽车按原计划每小时行 ${speed} 千米，${time} 小时到达。如果要提前 ${time - actualTime} 小时到达，实际每小时要行多少千米？（结果保留整数）`, Math.round(actualSpeed), `路程一定时，速度和时间成反比例。路程 = ${speed} × ${time} = ${distance} 千米，实际速度 = ${distance} ÷ ${actualTime} ≈ ${Math.round(actualSpeed)} 千米/时。`);
+    return input(`一辆汽车按原计划每小时行 ${speed} 千米，${time} 小时到达。如果推迟 ${actualTime - time} 小时到达，实际每小时要行多少千米？（结果保留整数）`, Math.round(actualSpeed), `路程一定时，速度和时间成反比例。路程 = ${speed} × ${time} = ${distance} 千米，实际速度 = ${distance} ÷ ${actualTime} ≈ ${Math.round(actualSpeed)} 千米/时。`);
   };
 
   // 41. 鸽巢问题

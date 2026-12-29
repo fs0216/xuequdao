@@ -8,6 +8,7 @@
   <title>学趣岛 · 数学保卫战</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/visuals.css">
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
@@ -125,8 +126,10 @@
         <div class="math-question-card" id="mathQuestionCard">
           <div class="question-meta"><span id="questionSkill">本关知识</span><em id="questionNumber">第 1 题</em></div>
           <p class="question-text" id="gameQuestionText">题目加载中…</p>
+          <div class="arcade-question-visual" id="gameVisual" hidden></div>
           <div class="game-options" id="gameOptions"></div>
           <div class="game-feedback" id="gameFeedback" hidden><b id="gameFeedbackTitle"></b><p id="gameFeedbackText"></p></div>
+          <div class="arcade-reaction" id="gameReaction" role="status" aria-live="polite"></div>
         </div>
         <div class="console-stats">
           <div><span>答对</span><b id="mathCorrect">0</b></div><div><span>答错</span><b id="mathWrong">0</b></div><div><span>正确率</span><b id="mathAccuracy">--</b></div>
@@ -186,7 +189,7 @@
       </section>
       <aside class="arcade-question-panel">
         <div class="console-head"><div><span class="eyebrow">TURBO MATH</span><h2>火箭充能题</h2></div><span class="streak-pill" id="rocketStreakLabel">连对 0</span></div>
-        <div class="arcade-question-card"><div class="question-meta"><span id="rocketSkill">本课知识</span><em id="rocketQNum">第 1 题</em></div><p class="question-text" id="rocketQuestionText">题目加载中…</p><div class="game-options" id="rocketOptions"></div><div class="game-feedback" id="rocketFeedback" hidden><b id="rocketFeedbackTitle"></b><p id="rocketFeedbackText"></p></div></div>
+        <div class="arcade-question-card" id="rocketQuestionCard"><div class="question-meta"><span id="rocketSkill">本课知识</span><em id="rocketQNum">第 1 题</em></div><p class="question-text" id="rocketQuestionText">题目加载中…</p><div class="arcade-question-visual" id="rocketVisual" hidden></div><div class="game-options" id="rocketOptions"></div><div class="game-feedback" id="rocketFeedback" hidden><b id="rocketFeedbackTitle"></b><p id="rocketFeedbackText"></p></div><div class="arcade-reaction" id="rocketReaction" role="status" aria-live="polite"></div></div>
         <div class="rocket-tip"><span>💡</span><p>越快答对，火箭越快！连续答对 3 题会触发 <b>超级冲刺 +3%</b>。</p></div>
       </aside>
     </main>
@@ -208,7 +211,7 @@
       <section class="bubble-stage"><div class="bubble-bg"><i></i><i></i><i></i><i></i><i></i></div><div class="bubble-target"><span>已戳破</span><b id="bubbleHits">0 / 12</b><div><i id="bubbleHitFill"></i></div></div><div class="bubble-field" id="bubbleField"></div><div class="bubble-score-pop" id="bubbleScorePop">+100</div></section>
       <aside class="arcade-question-panel bubble-panel">
         <div class="console-head"><div><span class="eyebrow">POP THE ANSWER</span><h2>找到正确气泡</h2></div><span class="streak-pill" id="bubbleStreakLabel">连对 0</span></div>
-        <div class="arcade-question-card"><div class="question-meta"><span id="bubbleSkill">本课知识</span><em id="bubbleQNum">第 1 题</em></div><p class="question-text" id="bubbleQuestionText">题目加载中…</p><div class="game-feedback" id="bubbleFeedback" hidden><b id="bubbleFeedbackTitle"></b><p id="bubbleFeedbackText"></p></div></div>
+        <div class="arcade-question-card" id="bubbleQuestionCard"><div class="question-meta"><span id="bubbleSkill">本课知识</span><em id="bubbleQNum">第 1 题</em></div><p class="question-text" id="bubbleQuestionText">题目加载中…</p><div class="arcade-question-visual" id="bubbleVisual" hidden></div><div class="game-feedback" id="bubbleFeedback" hidden><b id="bubbleFeedbackTitle"></b><p id="bubbleFeedbackText"></p></div><div class="arcade-reaction" id="bubbleReaction" role="status" aria-live="polite"></div></div>
         <div class="bubble-instruction"><span>👆</span><div><b>在左边漂浮的泡泡里找答案</b><p>戳对 +100 分并换下一题；戳错扣 2 秒，连对会获得额外奖励。</p></div></div>
       </aside>
     </main>
@@ -266,6 +269,7 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
   <script src="js/curriculum.js"></script>
   <script src="js/generators.js"></script>
+  <script src="js/visuals.js"></script>
   <script src="js/game.js"></script>
   <script src="js/altgames.js"></script>
 </body>

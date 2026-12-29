@@ -335,6 +335,7 @@
       options: options, correctIndex: 0, number: ++questionSerial,
     };
     $('#gameQuestionText').textContent = '3 × 4 = （　）';
+    renderQuestionVisual(null);
     $('#questionSkill').textContent = '引导练习 · 表内乘法';
     $('#questionNumber').textContent = '引导题';
     $('#gameFeedback').hidden = true;
@@ -499,9 +500,15 @@
     return chapter;
   }
   function makeOptions(question) {
-    if (question.kind === 'choice' && Array.isArray(question.options)) return question.options.slice();
     var answer = String(question.answer);
-    var options = [answer];
+    var supplied = [];
+    if (question.kind === 'choice' && Array.isArray(question.options)) {
+      question.options.forEach(function (option) {
+        var value = String(option);
+        if (supplied.indexOf(value) === -1) supplied.push(value);
+      });
+    }
+    var options = [answer].concat(supplied.filter(function (option) { return option !== answer; }));
     var numeric = Number(answer);
     if (Number.isFinite(numeric)) {
       var step = Number.isInteger(numeric) ? 1 : 0.1;
@@ -515,7 +522,39 @@
     }
     var generic = ['以上都不对', '无法确定', '都有可能'];
     for (var j = 0; j < generic.length && options.length < 4; j++) if (options.indexOf(generic[j]) === -1) options.push(generic[j]);
-    return shuffle(options);
+    return shuffle(options.slice(0, 4));
+  }
+  function renderQuestionVisual(question) {
+    var box = $('#gameVisual');
+    var visualHtml = question && question.visual && window.MathVisuals ? window.MathVisuals.render(question.visual) : '';
+    box.hidden = !visualHtml;
+    box.innerHTML = visualHtml;
+    box.dataset.visualType = question && question.visual ? question.visual.type : '';
+    $('#mathQuestionCard').classList.toggle('has-visual', Boolean(visualHtml));
+    var reaction = $('#gameReaction');
+    reaction.className = 'arcade-reaction';
+    reaction.textContent = '';
+    $('#mathQuestionCard').classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+  }
+  var reactionTimer = null;
+  function showQuestionReaction(kind, title, detail) {
+    var reaction = $('#gameReaction'), card = $('#mathQuestionCard');
+    clearTimeout(reactionTimer);
+    reaction.innerHTML = '';
+    var spark = document.createElement('i'); spark.textContent = kind === 'bad' ? '💭' : kind === 'super' ? '⚡' : '🌟';
+    var heading = document.createElement('strong'); heading.textContent = title;
+    var note = document.createElement('small'); note.textContent = detail || '';
+    reaction.appendChild(spark); reaction.appendChild(heading); reaction.appendChild(note);
+    reaction.className = 'arcade-reaction';
+    void reaction.offsetWidth;
+    reaction.className = 'arcade-reaction show ' + kind;
+    card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+    void card.offsetWidth;
+    card.classList.add('reaction-' + kind);
+    reactionTimer = setTimeout(function () {
+      reaction.className = 'arcade-reaction';
+      card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
+    }, 1100);
   }
   function generateGameQuestion(stage) {
     var baseChapter = gameChapterFor(stage);
@@ -539,6 +578,7 @@
     var options = makeOptions(q);
     currentQuestion = { question: q, options: options, correctIndex: options.indexOf(String(q.answer)), number: ++questionSerial };
     $('#gameQuestionText').textContent = q.prompt;
+    renderQuestionVisual(q);
     $('#questionSkill').textContent = game.stage.skills[0] || game.stage.title;
     $('#questionNumber').textContent = '第 ' + currentQuestion.number + ' 题';
     $('#gameFeedback').hidden = true;
@@ -571,6 +611,10 @@
       if (!tutorialAnswer) {
         game.stats.correct++; game.stats.streak++; game.stats.maxStreak = Math.max(game.stats.maxStreak, game.stats.streak);
       }
+      if (!tutorialAnswer) {
+        var streak = game.stats.streak;
+        showQuestionReaction(streak >= 3 ? 'super' : 'good', streak >= 3 ? '连对 ×' + streak + '！' : '答对啦！', streak >= 3 ? '智慧炮弹获得连对强化' : '+15 阳光  ·  智慧 +20');
+      }
       game.score += 100; game.sun += 15; game.wisdom = Math.min(100, game.wisdom + 20);
       var damage = 38 + (game.stats.streak >= 3 ? 12 : 0);
       var hit = fireSuperShot(damage);
@@ -586,6 +630,7 @@
       }
     } else {
       if (!tutorialAnswer) game.stats.streak = 0;
+      if (!tutorialAnswer) showQuestionReaction('bad', '差一点！', '正确答案：' + currentQuestion.question.answer);
       $('#gameFeedbackTitle').textContent = '正确答案是：' + currentQuestion.question.answer;
       $('#gameFeedbackText').textContent = currentQuestion.question.explanation;
       sfxWrong();
@@ -1262,7 +1307,7 @@
       var question = generateGameQuestion(stage);
       var options = makeOptions(question);
       return {
-        question: question, options: options, correctIndex: options.indexOf(String(question.answer)),
+        question: question, options: options, correctIndex: options.indexOf(String(question.answer)), visual: question.visual || null,
         prompt: question.prompt, answer: String(question.answer), explanation: question.explanation,
         skill: (stage.skills && stage.skills[0]) || stage.title,
       };
