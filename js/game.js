@@ -184,7 +184,7 @@
   function renderModeTheme() {
     var theme = MODE_THEMES[store.mode] || MODE_THEMES.defense;
     var main = $('#lobbyView > main');
-    [$('.hero'), $('#scopeStep'), $('#unitSection'), $('.mode-section'), $('#howStrip'), $('#launchPanel')].forEach(function (section) {
+    [$('.hero'), $('#scopeStep'), $('#unitSection'), $('.mode-section'), $('#howStrip'), $('#modeActionBar')].forEach(function (section) {
       if (main && section) main.appendChild(section);
     });
     $('#heroTitle').innerHTML = theme.title;
@@ -210,12 +210,14 @@
     }).join('');
     $('#heroTextbookSelect').value = store.textbook;
     var modeNames = { defense: '开始花园塔防', rocket: '开始极速火箭赛', bubble: '开始知识泡泡' };
+    var modeTitles = { defense: '花园塔防', rocket: '极速火箭赛', bubble: '知识泡泡' };
     $$('.mode-card', $('#modeGrid')).forEach(function (card) {
       var active = card.dataset.mode === store.mode;
       card.classList.toggle('selected', active);
       var label = $('b', card); if (label) label.textContent = active ? '当前玩法 ✓' : '选择玩法 →';
     });
     $('#launchBtn span').textContent = modeNames[store.mode] || modeNames.defense;
+    $('#modeActionTitle').textContent = modeTitles[store.mode] || modeTitles.defense;
     $('#unitSectionHint').textContent = isStructured
       ? '每个战场对应 2025 新教材的一个单元，题目会随所选课时变化。'
       : '当前按该册 ' + units.length + ' 个知识与实践章节生成战场，选择任意章节即可开战。';
