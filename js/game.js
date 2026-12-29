@@ -183,11 +183,12 @@
   };
   function renderModeTheme() {
     var theme = MODE_THEMES[store.mode] || MODE_THEMES.defense;
-    var main = $('#lobbyView > main'), modeSection = $('.mode-section'), hero = $('.hero');
-    if (main && hero && modeSection && hero.nextElementSibling !== modeSection) main.insertBefore(modeSection, hero.nextSibling);
+    var main = $('#lobbyView > main');
+    [$('.hero'), $('#scopeStep'), $('#unitSection'), $('.mode-section'), $('#howStrip'), $('#launchPanel')].forEach(function (section) {
+      if (main && section) main.appendChild(section);
+    });
     $('#heroTitle').innerHTML = theme.title;
     $('#heroDesc').textContent = theme.desc;
-    $('#quickStartText').textContent = theme.cta;
     $('#heroFeatures').innerHTML = theme.features.map(function (text) { return '<span>' + text + '</span>'; }).join('');
     $('#heroStage').className = 'hero-stage ' + theme.art;
     $('#howStrip').innerHTML = theme.steps.map(function (step, index) {
@@ -274,7 +275,6 @@
   $('#heroSemesterSelect').addEventListener('change', function () { applyScope($('#heroGradeSelect').value, $('#heroSemesterSelect').value, $('#heroTextbookSelect').value); });
   $('#heroTextbookSelect').addEventListener('change', function () { applyScope($('#heroGradeSelect').value, $('#heroSemesterSelect').value, $('#heroTextbookSelect').value); });
   $('#stageSelect').addEventListener('change', function (event) { selectedStageId = event.target.value; updateLaunchPanel(); });
-  $('#quickStartBtn').addEventListener('click', function () { launchSelectedBattle(); });
   $('#launchBtn').addEventListener('click', function () { launchSelectedBattle(); });
   $('#scrollUnitsBtn').addEventListener('click', function () { $('#unitSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('#howBtn').addEventListener('click', openHow); $('#howCloseBtn').addEventListener('click', closeHow); $('#howOkBtn').addEventListener('click', closeHow);

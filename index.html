@@ -22,27 +22,21 @@
         <button class="subject-tab" data-subject="chinese" disabled><span>文</span><b>语文</b><em>即将上线</em></button>
         <button class="subject-tab" data-subject="english" disabled><span>Aa</span><b>英语</b><em>即将上线</em></button>
       </nav>
-      <nav class="lobby-nav">
-        <button class="nav-ghost" id="howBtn">数学怎么玩</button>
-        <a class="nav-practice" href="practice.html?subject=math" id="practiceModeLink"><span>📘</span> 数学章节练习</a>
-      </nav>
     </header>
+    <div class="utility-bar">
+      <span>数学工具</span>
+      <button class="utility-how" id="howBtn"><span>?</span> 数学怎么玩</button>
+      <a class="utility-practice" href="practice.html?subject=math" id="practiceModeLink"><span>📘</span> 数学章节练习</a>
+    </div>
 
     <main>
       <section class="hero">
         <div class="hero-sky" aria-hidden="true"><i></i><i></i><i></i></div>
         <div class="hero-copy">
-          <div class="hero-scope-picker" aria-label="切换学习范围">
-            <i class="scope-dot"></i>
-            <label><span>年级</span><select id="heroGradeSelect" aria-label="选择年级"><option value="1">一年级</option><option value="2" selected>二年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select></label>
-            <label><span>学期</span><select id="heroSemesterSelect" aria-label="选择学期"><option value="1" selected>上册</option><option value="2">下册</option></select></label>
-            <label class="book-label"><span>教材</span><select id="heroTextbookSelect" aria-label="选择教材版本"></select></label>
-          </div>
           <h1 id="heroTitle">答对数学题，<br><em>种出植物守住花园！</em></h1>
           <p id="heroDesc">阳光会掉落，错题怪会一波波靠近。把数学题变成智慧炮弹，种下算术射手、阳光花、坚果卫士和星星法师，守住 5 波进攻。</p>
           <div class="hero-actions">
-            <button class="hero-start" id="quickStartBtn"><span id="quickStartText">立即开始保卫战</span><i>▶</i></button>
-            <button class="hero-secondary" id="scrollUnitsBtn">选择知识战场</button>
+            <button class="hero-secondary hero-explore" id="scrollUnitsBtn">查看知识战场 ↓</button>
           </div>
           <div class="hero-features" id="heroFeatures"><span>⚔ 答题即攻击</span><span>🌱 4 种植物</span><span>👾 4 种错题怪</span><span>🏆 5 波关卡</span></div>
         </div>
@@ -59,6 +53,16 @@
         </div>
       </section>
 
+      <section class="scope-step-card" id="scopeStep">
+        <div class="scope-step-copy"><span class="step-number">1</span><div><small>第一步 · 选择学习范围</small><h2>先选年级、学期和教材</h2><p>选择后，下方“知识战场”会自动更新。</p></div></div>
+        <div class="hero-scope-picker scope-light" aria-label="切换学习范围">
+          <i class="scope-dot"></i>
+          <label><span>年级</span><select id="heroGradeSelect" aria-label="选择年级"><option value="1">一年级</option><option value="2" selected>二年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select></label>
+          <label><span>学期</span><select id="heroSemesterSelect" aria-label="选择学期"><option value="1" selected>上册</option><option value="2">下册</option></select></label>
+          <label class="book-label"><span>教材版本</span><select id="heroTextbookSelect" aria-label="选择教材版本"></select></label>
+        </div>
+      </section>
+
       <section class="how-strip" id="howStrip">
         <article><span class="how-num">1</span><div><b>看题作答</b><small>答对发射智慧炮弹并增加阳光，连续答对伤害更高。</small></div></article>
         <article><span class="how-num">2</span><div><b>收集阳光</b><small>点击掉落的阳光，在草坪格子里种下喜欢的植物。</small></div></article>
@@ -67,7 +71,7 @@
 
       <section class="unit-section" id="unitSection">
         <div class="section-title">
-          <div><span class="eyebrow">CHOOSE YOUR BATTLEFIELD</span><h2>选择知识战场</h2><p id="unitSectionHint">每个战场对应 2025 新教材的一个单元，题目会随所选课时变化。</p></div>
+          <div><span class="eyebrow">STEP 2 · 选择知识战场</span><h2>选择知识战场</h2><p id="unitSectionHint">每个战场对应 2025 新教材的一个单元，题目会随所选课时变化。</p></div>
           <div class="section-tools">
             <div class="record-box"><span>我的战绩</span><b id="lobbyBestScore">0</b><small>最高分</small><b id="lobbyClears">0</b><small>通关次数</small></div>
           </div>
@@ -76,7 +80,7 @@
       </section>
 
       <section class="mode-section">
-        <div class="mode-title"><div><span class="eyebrow">CHOOSE A GAME MODE</span><h2>选择玩法</h2></div><p>同一个知识课时，可以换三种完全不同的游戏来玩。</p></div>
+        <div class="mode-title"><div><span class="eyebrow">STEP 3 · 选择玩法</span><h2>最后选择玩法</h2></div><p>选好知识战场后，再决定用哪种游戏开始挑战。</p></div>
         <div class="mode-grid" id="modeGrid">
           <button class="mode-card selected" data-mode="defense" style="--mc:#58b97e">
             <span class="mode-icon">🛡️</span><div><small>策略塔防</small><h3>花园塔防</h3><p>答对题发射炮弹，收集阳光种植物，守住房子击退 5 波错题怪。</p></div><b>当前玩法 ✓</b>
