@@ -42,25 +42,27 @@
   };
 
   function defaultStore() {
-    return { sound: true, grade: 2, semester: 1, textbook: 'pep', selectedUnit: 'g2a_u1', selectedStage: 'g2a_u1_s1', records: {}, tutorialDone: false, mode: 'defense' };
+    return { uiVersion: 2, sound: true, grade: 1, semester: 1, textbook: 'pep', selectedUnit: null, selectedStage: null, records: {}, tutorialDone: false, mode: 'defense' };
   }
   function loadStore() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultStore();
       var parsed = JSON.parse(raw);
-      var grade = Number(parsed.grade);
-      if (!Number.isInteger(grade) || grade < 1 || grade > 6) grade = 2;
-      var semester = Number(parsed.semester) === 2 ? 2 : 1;
-      var textbook = TEXTBOOKS.some(function (b) { return b.id === parsed.textbook; }) ? parsed.textbook : 'pep';
+      var migrate = Number(parsed.uiVersion || 1) < 2;
+      var grade = migrate ? 1 : Number(parsed.grade);
+      if (!Number.isInteger(grade) || grade < 1 || grade > 6) grade = 1;
+      var semester = migrate ? 1 : (Number(parsed.semester) === 2 ? 2 : 1);
+      var textbook = migrate ? 'pep' : (TEXTBOOKS.some(function (b) { return b.id === parsed.textbook; }) ? parsed.textbook : 'pep');
       return {
-        sound: parsed.sound !== false, grade: grade, semester: semester, textbook: textbook,
-        selectedUnit: parsed.selectedUnit || null, selectedStage: parsed.selectedStage || null, records: parsed.records || {}, tutorialDone: Boolean(parsed.tutorialDone),
+        uiVersion: 2, sound: parsed.sound !== false, grade: grade, semester: semester, textbook: textbook,
+        selectedUnit: migrate ? null : (parsed.selectedUnit || null), selectedStage: migrate ? null : (parsed.selectedStage || null), records: parsed.records || {}, tutorialDone: Boolean(parsed.tutorialDone),
         mode: ['defense', 'rocket', 'bubble'].indexOf(parsed.mode) >= 0 ? parsed.mode : 'defense',
       };
     } catch (e) { return defaultStore(); }
   }
   var store = loadStore();
+  var activeMathTab = 'practice';
   var soundOn = store.sound !== false;
   var audioCtx = null;
   var units = [];
@@ -183,23 +185,13 @@
   };
   function renderModeTheme() {
     var theme = MODE_THEMES[store.mode] || MODE_THEMES.defense;
-    var main = $('#lobbyView > main');
-    [$('.hero'), $('#scopeStep'), $('#unitSection'), $('.mode-section'), $('#howStrip'), $('#modeActionBar')].forEach(function (section) {
-      if (main && section) main.appendChild(section);
-    });
-    $('#heroTitle').innerHTML = theme.title;
-    $('#heroDesc').textContent = theme.desc;
-    $('#heroFeatures').innerHTML = theme.features.map(function (text) { return '<span>' + text + '</span>'; }).join('');
-    $('#heroStage').className = 'hero-stage ' + theme.art;
     $('#howStrip').innerHTML = theme.steps.map(function (step, index) {
       return '<article><span class="how-num">' + (index + 1) + '</span><div><b>' + step[0] + '</b><small>' + step[1] + '</small></div></article>';
     }).join('');
   }
   function renderLobby() {
     renderModeTheme();
-    var subject = SUBJECT_CONFIG[activeSubject];
-    $('#howBtn').textContent = subject.howLabel;
-    $('#practiceModeLink').innerHTML = '<span>📘</span> ' + subject.practiceLabel;
+    $('#contextHelpBtn').textContent = activeMathTab === 'practice' ? '章节练习说明' : SUBJECT_CONFIG[activeSubject].howLabel;
     var html = '';
     var best = 0, clears = 0;
     var isStructured = Boolean(curriculum.getUnits(store.grade, store.semester, store.textbook));
@@ -278,8 +270,31 @@
   $('#heroTextbookSelect').addEventListener('change', function () { applyScope($('#heroGradeSelect').value, $('#heroSemesterSelect').value, $('#heroTextbookSelect').value); });
   $('#stageSelect').addEventListener('change', function (event) { selectedStageId = event.target.value; updateLaunchPanel(); });
   $('#launchBtn').addEventListener('click', function () { launchSelectedBattle(); });
-  $('#scrollUnitsBtn').addEventListener('click', function () { $('#unitSection').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  $('#howBtn').addEventListener('click', openHow); $('#howCloseBtn').addEventListener('click', closeHow); $('#howOkBtn').addEventListener('click', closeHow);
+  function setMathTab(tab) {
+    activeMathTab = tab === 'defense' ? 'defense' : 'practice';
+    $('#practiceTabView').hidden = activeMathTab !== 'practice';
+    $('#defenseContent').hidden = activeMathTab !== 'defense';
+    $('#lobbyFooter').hidden = activeMathTab !== 'defense';
+    $$('.math-tab').forEach(function (button) {
+      var active = button.dataset.mathTab === activeMathTab;
+      button.classList.toggle('active', active); button.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    $('#contextHelpBtn').textContent = activeMathTab === 'practice' ? '章节练习说明' : SUBJECT_CONFIG[activeSubject].howLabel;
+    if (activeMathTab === 'defense') renderLobby();
+  }
+  $('.math-tabs').addEventListener('click', function (event) {
+    var button = event.target.closest('[data-math-tab]'); if (!button) return;
+    setMathTab(button.dataset.mathTab); tone(470, 0.07, 'sine', 0.025);
+  });
+  function closePracticeHelp() { $('#practiceHelpModal').classList.remove('visible'); $('body').style.overflow = ''; }
+  $('#contextHelpBtn').addEventListener('click', function () {
+    if (activeMathTab === 'practice') { $('body').style.overflow = 'hidden'; $('#practiceHelpModal').classList.add('visible'); }
+    else openHow();
+    tone(430, 0.06, 'sine', 0.025);
+  });
+  $$('[data-practice-close]').forEach(function (button) { button.addEventListener('click', closePracticeHelp); });
+  $('#practiceHelpModal').addEventListener('mousedown', function (event) { if (event.target === $('#practiceHelpModal')) closePracticeHelp(); });
+  $('#howCloseBtn').addEventListener('click', closeHow); $('#howOkBtn').addEventListener('click', closeHow);
   $('#howModal').addEventListener('mousedown', function (event) { if (event.target === $('#howModal')) closeHow(); });
   $('#lobbyHome').addEventListener('click', function (event) { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
@@ -624,6 +639,7 @@
     });
   }
   function launchSelectedBattle() {
+    activeMathTab = 'defense';
     var unit = units.find(function (u) { return u.id === selectedUnitId; });
     var stage = unit.stages.find(function (s) { return s.id === selectedStageId; });
     if (!stage) return;
@@ -1264,5 +1280,5 @@
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
 
-  renderLobby(); updateHUD();
+  setMathTab('practice'); renderLobby(); updateHUD();
 })();

@@ -37,6 +37,10 @@ body::before {
   background-image: radial-gradient(rgba(72, 139, 181, .22) 1px, transparent 1px); background-size: 28px 28px;
   mask-image: linear-gradient(to bottom, #000, transparent 76%);
 }
+html.embedded .site-header, html.embedded .back-defense-link, html.embedded .back-defense-mobile, html.embedded .site-footer { display: none !important; }
+html.embedded body { min-height: auto; }
+html.embedded .home-view { min-height: 0; }
+html.embedded .home-main { padding-top: 14px; }
 button, select, input { font: inherit; }
 button, select { color: inherit; }
 button { cursor: pointer; }
