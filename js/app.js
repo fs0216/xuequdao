@@ -8,12 +8,16 @@
   const STORAGE_KEY = 'math-adventure-v1';
   const COLORS = ['#4b9fe0', '#ff8b61', '#54bda0', '#8a78e6', '#ef7394', '#e9a637', '#39a9c5', '#7aae4e'];
   const CHOICE_KEYS = ['A', 'B', 'C', 'D'];
+  const CHAPTER_QUESTION_COUNT = 20;
+  const EXAM_QUESTION_COUNT = 20;
+  const EXAM_DURATION_SECONDS = 60 * 60;
 
   const defaultStore = () => ({
     settings: { grade: 1, textbook: 'pep', semester: 1, sound: true, freeMode: false },
     progress: {},
     stats: { answered: 0, correct: 0, energy: 0 },
     mistakes: [],
+    examHistory: [],
     daily: { date: '', answered: 0, correct: 0, stars: 0, quizzes: 0 },
   });
 
@@ -28,6 +32,7 @@
         progress: parsed.progress || {},
         stats: { ...base.stats, ...(parsed.stats || {}) },
         mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+        examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory.slice(0, 50) : [],
         daily: { ...base.daily, ...(parsed.daily || {}) },
       };
     } catch (_) { return defaultStore(); }
@@ -42,6 +47,10 @@
   let pendingChoiceHandler = null;
   let lastResultData = null;
   let interactiveState = null;
+  let exam = null;
+  let examTimerId = null;
+  let lastExamConfig = null;
+  let lastExamRecord = null;
   const openUnits = new Set();
   let openUnitsContext = '';
 
@@ -154,6 +163,7 @@
     $('#reportCorrect').textContent = store.stats.correct;
     $('#reportAccuracy').textContent = `${accuracy}%`;
     $('#mistakeMiniText').textContent = store.mistakes.length ? `有 ${store.mistakes.length} 道错题等你弄懂` : '还没有错题，继续保持！';
+    renderExamEntry();
 
     const date = new Date();
     $('#todayLabel').textContent = `${date.getMonth() + 1}月${date.getDate()}日`;
@@ -164,6 +174,301 @@
     ];
     $('#dailyGoals').innerHTML = goals.map((g) => `<div class="goal-row ${g.done ? 'done' : ''}"><span class="goal-check">${g.done ? '✓' : '○'}</span><div class="goal-copy"><b>${g.title}</b><small>${g.tip}</small></div><span class="goal-count">${g.count}</span></div>`).join('');
     saveStore();
+  }
+
+  // ---------- 章节考试 ----------
+  function formatExamClock(seconds) {
+    const safe = Math.max(0, Math.floor(seconds));
+    return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+  }
+
+  function formatExamDate(timestamp) {
+    const date = new Date(timestamp);
+    return `${date.getMonth() + 1}月${date.getDate()}日 ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function renderExamEntry() {
+    const history = store.examHistory || [];
+    const latest = history[0];
+    $('#examLatestScore').textContent = latest ? latest.score : '--';
+    $('#examLatestLabel').textContent = latest ? `${formatExamDate(latest.createdAt)} · 共 ${history.length} 次` : '还没有考试记录';
+  }
+
+  function renderExamHistoryList() {
+    const history = store.examHistory || [];
+    $('#examHistoryCount').textContent = `共 ${history.length} 次`;
+    const list = $('#examHistoryList');
+    if (!history.length) {
+      list.innerHTML = '<div class="exam-history-empty"><span>📝</span>还没有考试记录。完成第一次考试后，这里会保存分数、用时和错题解析。</div>';
+      return;
+    }
+    list.innerHTML = history.map((record) => `<article class="exam-history-item">
+      <span class="exam-history-icon">${record.scope === 'whole' ? '📚' : escapeHtml(record.chapterIcon || '📝')}</span>
+      <div class="exam-history-info"><b>${escapeHtml(record.title)}</b><small>${formatExamDate(record.createdAt)} · 用时 ${formatExamClock(record.usedSeconds)} · 答对 ${record.correct}/${record.total}</small></div>
+      <div class="exam-history-score">${record.score}<small>分</small></div>
+      <button class="exam-history-view" data-exam-record="${escapeHtml(record.id)}">查看解析</button>
+    </article>`).join('');
+  }
+
+  function openExamSetup() {
+    const { grade, semester, textbook } = store.settings;
+    const chapters = currentChapters();
+    const book = TEXTBOOKS.find((b) => b.id === textbook) || TEXTBOOKS[0];
+    const previous = $('#examChapterSelect').value;
+    $('#examScopeLabel').textContent = `${GRADE_META[grade].label} · ${semester === 1 ? '上册' : '下册'} · ${book.label}`;
+    $('#examChapterSelect').innerHTML = `<option value="whole">整册综合考试（混合本学期全部章节）</option>${chapters.map((chapter) => `<option value="${escapeHtml(chapter.id)}">${escapeHtml(chapter.title)}${chapter.unitTitle ? ` · ${escapeHtml(chapter.unitTitle)}` : ''}</option>`).join('')}`;
+    if ([...$('#examChapterSelect').options].some((option) => option.value === previous)) $('#examChapterSelect').value = previous;
+    renderExamHistoryList();
+    $('body').style.overflow = 'hidden';
+    $('#examSetupModal').classList.add('visible');
+    playClick();
+  }
+
+  function closeExamSetup() {
+    $('#examSetupModal').classList.remove('visible');
+    if (!$$('.modal-layer.visible').length) $('body').style.overflow = '';
+  }
+
+  function examSafeConfig(gen, cfg = {}) {
+    const next = { ...cfg };
+    if (gen === 'classify' && next.interactive) { delete next.interactive; next.mode = 'own'; }
+    if (gen === 'multiply' && next.interactive) { delete next.interactive; next.concept = true; }
+    if (gen === 'divide' && next.interactive) { delete next.interactive; next.min = 2; next.max = 6; next.word = true; }
+    if (gen === 'direction' && next.interactive) { delete next.interactive; next.mode = 'basic'; }
+    return next;
+  }
+
+  function examChapterFor(chapter) {
+    const cfg = examSafeConfig(chapter.gen, chapter.cfg || {});
+    if (chapter.gen === 'unitBoss' && Array.isArray(cfg.pool)) {
+      cfg.pool = cfg.pool.map((item) => ({ ...item, cfg: examSafeConfig(item.gen, item.cfg || {}) }));
+    }
+    return { ...chapter, cfg };
+  }
+
+  function buildExamQuestions(scope, chapters, selectedChapter) {
+    const targets = scope === 'whole' ? chapters : [selectedChapter].filter(Boolean);
+    const pool = [];
+    targets.forEach((chapter) => {
+      const safeChapter = examChapterFor(chapter);
+      try {
+        const generated = generateQuestions(safeChapter, scope === 'whole' ? 14 : 70).filter((question) => question && question.kind !== 'interactive');
+        pool.push(...generated);
+      } catch (_) { /* ignore one unavailable generator and use the rest */ }
+    });
+    const unique = [];
+    const seen = new Set();
+    shuffle(pool).forEach((question) => {
+      const key = `${question.prompt}|${question.answer}|${JSON.stringify(question.options || null)}`;
+      if (!seen.has(key)) { seen.add(key); unique.push(question); }
+    });
+    if (!unique.length) return [];
+    const questions = unique.slice(0, EXAM_QUESTION_COUNT);
+    while (questions.length < EXAM_QUESTION_COUNT) {
+      const source = unique[questions.length % unique.length];
+      questions.push({ ...source, id: `${source.id}-exam-repeat-${questions.length}` });
+    }
+    return shuffle(questions);
+  }
+
+  function startExam(scope = 'whole', chapterId = '') {
+    const chapters = currentChapters();
+    const selectedChapter = scope === 'chapter' ? chapters.find((chapter) => chapter.id === chapterId) : null;
+    if (scope === 'chapter' && !selectedChapter) { toast('没有找到所选章节，请重新选择。', 'error'); return; }
+    const questions = buildExamQuestions(scope, chapters, selectedChapter);
+    if (questions.length !== EXAM_QUESTION_COUNT) { toast('考试题目生成失败，请稍后再试。', 'error'); return; }
+    closeExamSetup();
+    clearInterval(examTimerId);
+    const { grade, semester, textbook } = store.settings;
+    const book = TEXTBOOKS.find((b) => b.id === textbook) || TEXTBOOKS[0];
+    const title = scope === 'whole' ? `${GRADE_META[grade].label}${semester === 1 ? '上册' : '下册'} · 整册综合考试` : `${selectedChapter.title} · 章节考试`;
+    lastExamConfig = { scope, chapterId: selectedChapter?.id || '', grade, semester, textbook };
+    const now = Date.now();
+    exam = {
+      id: `exam-${now}-${Math.random().toString(36).slice(2, 7)}`,
+      scope, chapterId: selectedChapter?.id || '', title, icon: selectedChapter?.icon || '📝',
+      grade, semester, textbook, textbookLabel: book.label,
+      questions, answers: Array(EXAM_QUESTION_COUNT).fill(''), index: 0,
+      startedAt: now, endsAt: now + EXAM_DURATION_SECONDS * 1000,
+      secondsLeft: EXAM_DURATION_SECONDS, submitting: false,
+    };
+    $('#homeView').hidden = true;
+    $('#gameView').hidden = true;
+    $('#examView').hidden = false;
+    $('#examResultOverlay').hidden = true;
+    $('#examTitleIcon').textContent = exam.icon;
+    $('#examTitle').textContent = exam.title;
+    $('#examTitleMeta').textContent = `${book.label} · 60 分钟 · 满分 100 分`;
+    renderExamQuestion();
+    updateExamTimer();
+    examTimerId = setInterval(updateExamTimer, 500);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    playClick();
+  }
+
+  function renderExamQuestion() {
+    if (!exam) return;
+    const question = exam.questions[exam.index];
+    const answer = exam.answers[exam.index] || '';
+    const total = exam.questions.length;
+    $('#examQuestionCounter').textContent = `第 ${exam.index + 1} / ${total} 题`;
+    $('#examQuestionPrompt').textContent = question.prompt;
+    const visual = $('#examQuestionVisual');
+    const visualHtml = renderVisual(question.visual);
+    visual.hidden = !visualHtml;
+    visual.innerHTML = visualHtml;
+    const area = $('#examAnswerArea');
+    if (question.kind === 'choice') {
+      area.innerHTML = `<div class="choice-grid">${question.options.map((option, index) => `<button class="choice-btn exam-choice ${String(answer) === String(option) ? 'selected' : ''}" data-exam-choice="${index}" style="--choice-color:${COLORS[index % COLORS.length]}"><span class="choice-key">${CHOICE_KEYS[index]}</span><span>${escapeHtml(option)}</span></button>`).join('')}</div>`;
+    } else {
+      area.innerHTML = `<div class="exam-input-wrap"><input class="exam-answer-input" id="examAnswerInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${escapeHtml(answer)}" placeholder="输入答案"><small>输入完成后可以按 Enter 前往下一题，答案不会提前显示对错。</small></div>`;
+    }
+    const answeredCount = exam.answers.filter((value) => String(value).trim() !== '').length;
+    $('#examAnsweredCount').textContent = `已答 ${answeredCount} / ${total}`;
+    $('#examProgressFill').style.width = `${(exam.index + 1) / total * 100}%`;
+    $('#examPrevBtn').disabled = exam.index === 0;
+    const isLast = exam.index === total - 1;
+    $('#examNextBtn').disabled = isLast;
+    $('#examNextBtn').innerHTML = isLast ? '<span>已是最后一题</span><b>✓</b>' : '<span>下一题</span><b>→</b>';
+    renderExamSheet();
+  }
+
+  function renderExamSheet() {
+    if (!exam) return;
+    const answeredCount = exam.answers.filter((value) => String(value).trim() !== '').length;
+    $('#examSheetSummary').textContent = `已完成 ${answeredCount} 题`;
+    $('#examSheet').innerHTML = exam.questions.map((_, index) => {
+      const answeredQuestion = String(exam.answers[index] || '').trim() !== '';
+      return `<button class="${index === exam.index ? 'current ' : ''}${answeredQuestion ? 'answered' : ''}" data-exam-jump="${index}">${index + 1}</button>`;
+    }).join('');
+  }
+
+  function updateExamTimer() {
+    if (!exam || exam.submitting) return;
+    const secondsLeft = Math.max(0, Math.ceil((exam.endsAt - Date.now()) / 1000));
+    exam.secondsLeft = secondsLeft;
+    $('#examTimer').textContent = formatExamClock(secondsLeft);
+    $('#examClock').classList.toggle('urgent', secondsLeft <= 300);
+    if (secondsLeft <= 0) finishExam(true);
+  }
+
+  function setExamAnswer(value) {
+    if (!exam) return;
+    exam.answers[exam.index] = String(value ?? '');
+    renderExamSheet();
+    const answeredCount = exam.answers.filter((item) => String(item).trim() !== '').length;
+    $('#examAnsweredCount').textContent = `已答 ${answeredCount} / ${exam.questions.length}`;
+  }
+
+  function goToExamQuestion(index) {
+    if (!exam || index < 0 || index >= exam.questions.length) return;
+    exam.index = index;
+    renderExamQuestion();
+    playClick();
+  }
+
+  function submitExam() {
+    if (!exam || exam.submitting) return;
+    const unanswered = exam.answers.filter((value) => String(value).trim() === '').length;
+    if (unanswered && !window.confirm(`还有 ${unanswered} 道题没有作答，确定现在交卷吗？`)) return;
+    finishExam(false);
+  }
+
+  function finishExam(autoSubmitted) {
+    if (!exam || exam.submitting) return;
+    exam.submitting = true;
+    clearInterval(examTimerId);
+    const source = exam;
+    const details = source.questions.map((question, index) => {
+      const userAnswer = String(source.answers[index] || '').trim();
+      return { question, userAnswer, correct: userAnswer !== '' && isCorrect(question, userAnswer) };
+    });
+    const correct = details.filter((item) => item.correct).length;
+    const total = details.length;
+    const score = Math.round(correct / total * 100);
+    const usedSeconds = Math.min(EXAM_DURATION_SECONDS, Math.max(0, Math.round((Date.now() - source.startedAt) / 1000)));
+    const record = {
+      id: source.id, createdAt: Date.now(), scope: source.scope,
+      chapterId: source.chapterId, chapterTitle: source.title, chapterIcon: source.icon, title: source.title,
+      grade: source.grade, semester: source.semester, textbook: source.textbook, textbookLabel: source.textbookLabel,
+      score, totalScore: 100, correct, total, wrong: total - correct,
+      usedSeconds: autoSubmitted ? EXAM_DURATION_SECONDS : usedSeconds, autoSubmitted,
+      answers: details,
+    };
+    store.examHistory = [record, ...(store.examHistory || [])].slice(0, 50);
+    saveStore();
+    lastExamRecord = record;
+    exam = null;
+    $('#examClock').classList.remove('urgent');
+    showExamResultRecord(record);
+    if (score >= 60) playWin(); else playWrong();
+  }
+
+  function showExamResultRecord(record) {
+    if (!record) return;
+    const score = Number(record.score) || 0;
+    const wrongItems = (record.answers || []).filter((item) => !item.correct);
+    const comments = score >= 90 ? '太棒了，基础很扎实！' : score >= 80 ? '掌握得很好，再细心一点！' : score >= 60 ? '已经掌握主要内容，继续巩固！' : '先认真复习错题，再来挑战！';
+    $('#examResultKicker').textContent = score >= 90 ? 'EXCELLENT EXAM' : score >= 60 ? 'EXAM COMPLETE' : 'KEEP LEARNING';
+    $('#examResultTitle').textContent = score >= 90 ? '考试优秀！' : score >= 60 ? '考试完成！' : '继续加油！';
+    $('#examResultSubtitle').textContent = record.autoSubmitted ? '考试时间到，系统已自动交卷并保存成绩。' : '本次成绩和错题解析已保存在考试记录中。';
+    $('#examFinalScore').textContent = score;
+    $('#examScoreRing').style.setProperty('--score-pct', `${score}%`);
+    $('#examScoreComment').textContent = comments;
+    $('#examResultChapter').textContent = `${record.textbookLabel || ''} · ${record.title}`;
+    $('#examResultCorrect').textContent = `${record.correct} / ${record.total}`;
+    $('#examResultWrong').textContent = record.wrong;
+    $('#examResultUsed').textContent = formatExamClock(record.usedSeconds);
+    const attempts = (store.examHistory || []).filter((item) => item.scope === record.scope && item.chapterId === record.chapterId && item.grade === record.grade && item.semester === record.semester && item.textbook === record.textbook).length;
+    $('#examResultAttempts').textContent = attempts;
+    $('#examReviewTitle').textContent = wrongItems.length ? '错题解析' : '考试表现';
+    $('#examReviewSummary').textContent = wrongItems.length ? `需要复习 ${wrongItems.length} 题` : '全部答对';
+    const review = $('#examReviewList');
+    if (!wrongItems.length) {
+      review.innerHTML = '<div class="exam-perfect"><span>🌟</span><b>所有题目都答对了！</b><small>这次考试没有错题，继续保持细心和认真。</small></div>';
+    } else {
+      review.innerHTML = wrongItems.map((item, index) => {
+        const question = item.question;
+        const visualHtml = renderVisual(question.visual);
+        return `<article class="exam-review-item"><header><span>错题 ${index + 1}</span><span>你的答案：${escapeHtml(item.userAnswer || '未作答')}</span></header><p>${escapeHtml(question.prompt)}</p>${visualHtml ? `<div class="exam-review-visual">${visualHtml}</div>` : ''}<div class="exam-review-answer"><b>正确答案：${escapeHtml(String(question.answer))}</b><br>${escapeHtml(question.explanation || '请重新读题，再检查每一步。')}</div></article>`;
+      }).join('');
+    }
+    lastExamConfig = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook };
+    $('#examResultAgainBtn').hidden = false;
+    $('#examResultOverlay').hidden = false;
+    $('#examResultOverlay').scrollTop = 0;
+  }
+
+  function closeExamResult() {
+    $('#examResultOverlay').hidden = true;
+    if (!$('#examView').hidden) {
+      $('#examView').hidden = true;
+      $('#homeView').hidden = false;
+      renderHome();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }
+
+  function leaveExam() {
+    clearInterval(examTimerId);
+    exam = null;
+    $('#examResultOverlay').hidden = true;
+    $('#examView').hidden = true;
+    $('#homeView').hidden = false;
+    $('#gameView').hidden = true;
+    renderHome();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function retryLastExam() {
+    if (!lastExamConfig) return;
+    $('#examResultOverlay').hidden = true;
+    if (lastExamConfig.grade && lastExamConfig.grade !== store.settings.grade) store.settings.grade = lastExamConfig.grade;
+    if (lastExamConfig.semester && lastExamConfig.semester !== store.settings.semester) store.settings.semester = lastExamConfig.semester;
+    if (lastExamConfig.textbook && lastExamConfig.textbook !== store.settings.textbook) store.settings.textbook = lastExamConfig.textbook;
+    saveStore();
+    renderHome();
+    startExam(lastExamConfig.scope, lastExamConfig.chapterId);
   }
 
   function renderFlatMap(chapters) {
@@ -241,7 +546,7 @@
   function currentChapters() { return getChapters(store.settings.grade, store.settings.semester, store.settings.textbook); }
 
   function startChapter(chapter) {
-    const questions = generateQuestions(chapter, 8);
+    const questions = generateQuestions(chapter, CHAPTER_QUESTION_COUNT);
     if (questions.length < 1) { toast('题目生成失败，请稍后再试。', 'error'); return; }
     const isBoss = chapter.stageType === 'boss';
     const stageMeta = chapter.unitId
@@ -303,6 +608,7 @@
 
   function buildQuestNodes() {
     const count = quiz.questions.length;
+    $('#questNodes').classList.toggle('many', count > 12);
     $('#questNodes').innerHTML = quiz.questions.map((_, i) => `<span class="quest-node" data-node="${i}">${i + 1}</span>`).join('');
     $('#questLineFill').style.width = '0%';
     $('#bossNode').classList.remove('reached');
@@ -759,6 +1065,44 @@
     store.settings.semester = Number(btn.dataset.semester); saveStore(); renderHome(); playClick();
   });
   $('#textbookSelect').addEventListener('change', (event) => { store.settings.textbook = event.target.value; saveStore(); renderHome(); playClick(); });
+  $('#openExamSetupBtn').addEventListener('click', openExamSetup);
+  $$('[data-exam-close]').forEach((btn) => btn.addEventListener('click', closeExamSetup));
+  $('#startExamBtn').addEventListener('click', () => {
+    const value = $('#examChapterSelect').value;
+    if (value === 'whole') startExam('whole');
+    else startExam('chapter', value);
+  });
+  $('#examHistoryList').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-exam-record]'); if (!btn) return;
+    const record = (store.examHistory || []).find((item) => item.id === btn.dataset.examRecord); if (!record) return;
+    closeExamSetup();
+    showExamResultRecord(record);
+  });
+  $('#examExitBtn').addEventListener('click', () => {
+    if (!exam) { leaveExam(); return; }
+    const hasAnswer = exam.answers.some((value) => String(value).trim() !== '');
+    if (hasAnswer && !window.confirm('退出后本次考试不会保存，确定退出吗？')) return;
+    leaveExam();
+  });
+  $('#examPrevBtn').addEventListener('click', () => { if (exam) goToExamQuestion(exam.index - 1); });
+  $('#examNextBtn').addEventListener('click', () => { if (exam) goToExamQuestion(exam.index + 1); });
+  $('#examSubmitBtn').addEventListener('click', submitExam);
+  $('#examAnswerArea').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-exam-choice]'); if (!btn || !exam) return;
+    const question = exam.questions[exam.index];
+    const option = question.options[Number(btn.dataset.examChoice)];
+    $$('.exam-choice', $('#examAnswerArea')).forEach((choice) => choice.classList.toggle('selected', choice === btn));
+    setExamAnswer(option);
+    playClick();
+  });
+  $('#examAnswerArea').addEventListener('input', (event) => {
+    if (event.target.id === 'examAnswerInput') setExamAnswer(event.target.value);
+  });
+  $('#examSheet').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-exam-jump]'); if (btn) goToExamQuestion(Number(btn.dataset.examJump));
+  });
+  $('#examResultCloseBtn').addEventListener('click', closeExamResult);
+  $('#examResultAgainBtn').addEventListener('click', retryLastExam);
   $('#chapterMap').addEventListener('click', (event) => {
     const toggle = event.target.closest('[data-unit-toggle]');
     if (toggle) {
@@ -811,6 +1155,27 @@
   $('#brandHome').addEventListener('click', (event) => { event.preventDefault(); if (quiz) exitQuiz(); else window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
   document.addEventListener('keydown', (event) => {
+    if ($('#examView').hidden || !exam || !$('#examResultOverlay').hidden) return;
+    const question = exam.questions[exam.index];
+    if (event.target && event.target.id === 'examAnswerInput') {
+      if (event.key === 'Enter') { event.preventDefault(); if (exam.index < exam.questions.length - 1) goToExamQuestion(exam.index + 1); }
+      return;
+    }
+    if (question.kind === 'choice' && ['1', '2', '3', '4', 'a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'].includes(event.key)) {
+      const index = /^[1-4]$/.test(event.key) ? Number(event.key) - 1 : event.key.toLowerCase().charCodeAt(0) - 97;
+      const btn = $(`.exam-choice[data-exam-choice="${index}"]`);
+      if (btn) { event.preventDefault(); btn.click(); }
+    } else if (event.key === 'ArrowLeft' && exam.index > 0) { event.preventDefault(); goToExamQuestion(exam.index - 1); }
+    else if (event.key === 'ArrowRight' && exam.index < exam.questions.length - 1) { event.preventDefault(); goToExamQuestion(exam.index + 1); }
+  });
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!exam) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  document.addEventListener('keydown', (event) => {
     if ($('#gameView').hidden || !quiz || !$('#resultOverlay').hidden) return;
     if ($('#helpModal').classList.contains('visible') || $('#mistakesModal').classList.contains('visible')) return;
     const q = quiz.questions[quiz.index];
@@ -835,6 +1200,12 @@
   if (store.settings.semester !== 2) store.settings.semester = 1;
   if (!TEXTBOOKS.some((b) => b.id === store.settings.textbook)) store.settings.textbook = 'pep';
   renderHome();
+
+  window.__mathPractice = {
+    get exam() { return exam; },
+    get history() { return store.examHistory || []; },
+    startExam,
+  };
 
   // 可选离线缓存；在 file:// 或旧浏览器中静默跳过。
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

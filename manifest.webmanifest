@@ -1,7 +1,7 @@
 {
   "name": "学趣岛 · 游戏化多学科学习",
   "short_name": "学趣岛",
-  "description": "人教版小学数学塔防学习游戏：答对数学题发射智慧炮弹，种植物抵御错题怪。",
+  "description": "面向小学阶段的多学科游戏化学习平台：章节练习、限时考试、趣味闯关与数学保卫战。",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#edf9ff",

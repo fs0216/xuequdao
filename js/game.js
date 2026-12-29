@@ -9,9 +9,12 @@
   var TEXTBOOKS = curriculum.TEXTBOOKS;
   var GRADE_META = curriculum.GRADE_META;
   var SUBJECT_CONFIG = {
-    math: { name: '数学', enabled: true, howLabel: '数学怎么玩', practiceLabel: '数学章节练习' },
+    math: { name: '数学', enabled: true, howLabel: '保卫战怎么玩', practiceLabel: '数学章节练习' },
     chinese: { name: '语文', enabled: false, howLabel: '语文怎么玩', practiceLabel: '语文章节练习' },
     english: { name: '英语', enabled: false, howLabel: '英语怎么玩', practiceLabel: '英语章节练习' },
+    physics: { name: '物理', enabled: false, howLabel: '物理怎么玩', practiceLabel: '物理章节练习' },
+    chemistry: { name: '化学', enabled: false, howLabel: '化学怎么玩', practiceLabel: '化学章节练习' },
+    biology: { name: '生物', enabled: false, howLabel: '生物怎么玩', practiceLabel: '生物章节练习' },
   };
   var requestedSubject = new URLSearchParams(location.search).get('subject');
   var activeSubject = SUBJECT_CONFIG[requestedSubject] && SUBJECT_CONFIG[requestedSubject].enabled ? requestedSubject : 'math';

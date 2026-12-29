@@ -26,6 +26,9 @@
           <button class="active" data-subject="math"><span>π</span><b>数学</b></button>
           <button data-subject="chinese" disabled><span>文</span><b>语文</b><em>即将上线</em></button>
           <button data-subject="english" disabled><span>Aa</span><b>英语</b><em>即将上线</em></button>
+          <button data-subject="physics" disabled><span>物</span><b>物理</b><em>即将上线</em></button>
+          <button data-subject="chemistry" disabled><span>化</span><b>化学</b><em>即将上线</em></button>
+          <button data-subject="biology" disabled><span>生</span><b>生物</b><em>即将上线</em></button>
         </nav>
         <div class="header-stats">
           <a class="back-defense-link" href="index.html?subject=math" title="返回数学游戏"><span>⚔</span><b>返回数学游戏</b></a>
@@ -78,6 +81,21 @@
                 </div>
               </div>
             </div>
+            <section class="exam-entry-card" aria-labelledby="examEntryTitle">
+              <div class="exam-entry-main">
+                <span class="exam-entry-icon" aria-hidden="true">📝</span>
+                <div>
+                  <span class="eyebrow">60-MINUTE EXAM</span>
+                  <h3 id="examEntryTitle">章节考试</h3>
+                  <p>独立计时、交卷评分，答错的题会给出完整解析，每次成绩都会保存。</p>
+                  <div class="exam-entry-tags"><span>20 道题</span><span>满分 100</span><span>限时 60 分钟</span><span>错题解析</span></div>
+                </div>
+              </div>
+              <div class="exam-entry-side">
+                <div class="exam-latest"><small>最近成绩</small><b id="examLatestScore">--</b><span id="examLatestLabel">还没有考试记录</span></div>
+                <button class="primary-btn exam-open-btn" id="openExamSetupBtn"><span>进入考试</span><b>→</b></button>
+              </div>
+            </section>
             <div class="map-banner">
               <div class="map-banner-icon" id="mapBannerIcon">🚀</div>
               <div class="map-banner-copy"><b id="semesterSummary">本学期 8 个知识站点</b><small id="semesterSubSummary">按顺序闯关，也可以自由选择任意章节</small><div class="catalog-badges" id="catalogBadges" hidden><span>✓ 2025新教材目录已核对</span><span>单元 → 课时 → 单元BOSS</span></div></div>
@@ -129,7 +147,7 @@
       </header>
 
       <div class="quest-strip-wrap">
-        <div class="quest-strip-info"><b id="questionCounter">第 1 / 8 题</b><span id="questStageLabel">穿过星光小径</span></div>
+        <div class="quest-strip-info"><b id="questionCounter">第 1 / 20 题</b><span id="questStageLabel">穿过星光小径</span></div>
         <div class="quest-strip">
           <div class="quest-line"><i id="questLineFill"></i></div>
           <div class="quest-nodes" id="questNodes"></div>
@@ -176,7 +194,7 @@
           <h2 id="resultTitle">闯关成功！</h2>
           <p id="resultSubtitle">你认真完成了本次数学探险</p>
           <div class="result-score-grid">
-            <div><span>答对题目</span><b id="resultCorrect">0 / 8</b></div>
+            <div><span>答对题目</span><b id="resultCorrect">0 / 20</b></div>
             <div><span>正确率</span><b id="resultAccuracy">0%</b></div>
             <div><span>获得能量</span><b id="resultEnergy">+0</b></div>
             <div><span>最高连击</span><b id="resultCombo">0</b></div>
@@ -192,6 +210,75 @@
       </div>
       <div class="floating-fx" id="floatingFx" aria-hidden="true"></div>
     </section>
+
+    <!-- 章节考试答题页 -->
+    <section class="exam-view" id="examView" hidden>
+      <header class="game-header exam-header">
+        <button class="back-btn" id="examExitBtn"><span>←</span><b>退出考试</b></button>
+        <div class="game-title"><span id="examTitleIcon">📝</span><div><small id="examTitleMeta">60 分钟 · 满分 100 分</small><h1 id="examTitle">章节考试</h1></div></div>
+        <div class="exam-clock" id="examClock"><span>剩余时间</span><b id="examTimer">60:00</b></div>
+      </header>
+      <main class="exam-layout">
+        <section class="exam-paper">
+          <div class="exam-paper-top">
+            <div><span class="eyebrow">CHAPTER EXAM</span><h2 id="examQuestionCounter">第 1 / 20 题</h2></div>
+            <span class="exam-answer-progress" id="examAnsweredCount">已答 0 / 20</span>
+          </div>
+          <div class="exam-progress"><i id="examProgressFill"></i></div>
+          <div class="question-visual exam-question-visual" id="examQuestionVisual" hidden></div>
+          <h2 class="question-prompt exam-question-prompt" id="examQuestionPrompt">题目加载中…</h2>
+          <div class="exam-answer-area" id="examAnswerArea"></div>
+          <div class="exam-paper-actions"><button class="secondary-btn" id="examPrevBtn">← 上一题</button><button class="primary-btn" id="examNextBtn"><span>下一题</span><b>→</b></button></div>
+        </section>
+        <aside class="exam-side">
+          <section class="exam-sheet-card">
+            <div class="exam-sheet-head"><div><span class="eyebrow">ANSWER SHEET</span><h3>答题卡</h3></div><span id="examSheetSummary">已完成 0 题</span></div>
+            <div class="exam-sheet" id="examSheet"></div>
+            <div class="exam-sheet-legend"><span><i class="current"></i>当前题</span><span><i class="answered"></i>已作答</span><span><i></i>未作答</span></div>
+          </section>
+          <section class="exam-submit-card"><span>⏱️</span><div><b>时间到会自动交卷</b><p>交卷后立即计算分数并保存本次考试记录。</p></div><button class="primary-btn full-btn" id="examSubmitBtn"><span>提交试卷</span><b>✓</b></button></section>
+        </aside>
+      </main>
+    </section>
+
+    <!-- 考试结果与错题解析 -->
+    <div class="exam-result-overlay" id="examResultOverlay" hidden>
+      <div class="result-card exam-result-card">
+        <span class="result-kicker" id="examResultKicker">EXAM COMPLETE</span>
+        <h2 id="examResultTitle">考试完成！</h2>
+        <p id="examResultSubtitle">本次成绩已自动保存</p>
+        <div class="exam-score-hero">
+          <div class="exam-score-ring" id="examScoreRing"><b id="examFinalScore">0</b><span>分</span></div>
+          <div class="exam-score-copy"><span class="eyebrow">YOUR RESULT</span><strong id="examScoreComment">认真完成就是进步</strong><small id="examResultChapter">章节考试</small></div>
+        </div>
+        <div class="result-score-grid exam-summary-grid">
+          <div><span>答对</span><b id="examResultCorrect">0 / 20</b></div>
+          <div><span>错题</span><b id="examResultWrong">0</b></div>
+          <div><span>用时</span><b id="examResultUsed">00:00</b></div>
+          <div><span>考试次数</span><b id="examResultAttempts">1</b></div>
+        </div>
+        <div class="exam-review-heading"><div><span class="eyebrow">WRONG ANSWERS</span><h3 id="examReviewTitle">错题解析</h3></div><span id="examReviewSummary"></span></div>
+        <div class="exam-review-list" id="examReviewList"></div>
+        <div class="result-actions exam-result-actions">
+          <button class="secondary-btn" id="examResultCloseBtn">返回章节练习</button>
+          <button class="primary-btn" id="examResultAgainBtn">再考一次 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 章节考试设置与考试记录 -->
+  <div class="modal-layer" id="examSetupModal" role="dialog" aria-modal="true" aria-labelledby="examSetupTitle">
+    <div class="modal-card exam-setup-card">
+      <button class="modal-close" data-exam-close aria-label="关闭">×</button>
+      <div class="modal-heading"><span class="modal-icon blue">📝</span><div><span class="eyebrow">CHAPTER EXAM</span><h2 id="examSetupTitle">章节考试</h2><p>选择考试范围，准备好后开始 60 分钟独立测验。</p></div></div>
+      <div class="exam-scope-strip"><span>当前教材</span><b id="examScopeLabel"></b></div>
+      <label class="exam-scope-select"><span>考试范围</span><select id="examChapterSelect" aria-label="选择考试范围"></select></label>
+      <div class="exam-rule-grid"><div><b>60</b><span>分钟倒计时</span></div><div><b>20</b><span>道考试题</span></div><div><b>100</b><span>分满分</span></div><div><b>自动</b><span>保存每次记录</span></div></div>
+      <div class="exam-history-heading"><div><span class="eyebrow">EXAM HISTORY</span><h3>考试记录</h3></div><span id="examHistoryCount">共 0 次</span></div>
+      <div class="exam-history-list" id="examHistoryList"></div>
+      <div class="exam-setup-actions"><button class="secondary-btn" data-exam-close>稍后再考</button><button class="primary-btn" id="startExamBtn"><span>开始考试</span><b>→</b></button></div>
+    </div>
   </div>
 
   <!-- 错题本 -->
