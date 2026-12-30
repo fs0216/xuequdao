@@ -192,22 +192,26 @@
     const latest = history[0];
     $('#examLatestScore').textContent = latest ? latest.score : '--';
     $('#examLatestLabel').textContent = latest ? `${formatExamDate(latest.createdAt)} · 共 ${history.length} 次` : '还没有考试记录';
+    renderExamHistoryList();
   }
 
   function renderExamHistoryList() {
     const history = store.examHistory || [];
-    $('#examHistoryCount').textContent = `共 ${history.length} 次`;
-    const list = $('#examHistoryList');
+    $('#examHomeHistoryCount').textContent = '共 ' + history.length + ' 次';
+    const list = $('#examHomeHistory');
     if (!history.length) {
-      list.innerHTML = '<div class="exam-history-empty"><span>📝</span>还没有考试记录。完成第一次考试后，这里会保存分数、用时和错题解析。</div>';
+      list.innerHTML = '<div class="exam-history-empty"><span>📝</span><b>还没有考试记录</b><p>完成第一次考试后，分数、用时和错题解析会直接显示在这里。</p></div>';
       return;
     }
-    list.innerHTML = history.map((record) => `<article class="exam-history-item">
-      <span class="exam-history-icon">${record.scope === 'whole' ? '📚' : escapeHtml(record.chapterIcon || '📝')}</span>
-      <div class="exam-history-info"><b>${escapeHtml(record.title)}</b><small>${formatExamDate(record.createdAt)} · 用时 ${formatExamClock(record.usedSeconds)} · 答对 ${record.correct}/${record.total}</small></div>
-      <div class="exam-history-score">${record.score}<small>分</small></div>
-      <button class="exam-history-view" data-exam-record="${escapeHtml(record.id)}">查看解析</button>
-    </article>`).join('');
+    list.innerHTML = history.map(function (record) {
+      const difficulty = record.difficulty === 'standard' ? '标准卷' : '提高卷';
+      return '<article class="exam-history-item">' +
+        '<span class="exam-history-icon">' + (record.scope === 'whole' ? '📚' : escapeHtml(record.chapterIcon || '📝')) + '</span>' +
+        '<div class="exam-history-info"><b>' + escapeHtml(record.title) + '</b><small>' + formatExamDate(record.createdAt) + ' · ' + difficulty + ' · 用时 ' + formatExamClock(record.usedSeconds) + ' · 答对 ' + record.correct + '/' + record.total + '</small></div>' +
+        '<div class="exam-history-score">' + record.score + '<small>分</small></div>' +
+        '<button class="exam-history-view" data-exam-record="' + escapeHtml(record.id) + '">查看解析</button>' +
+      '</article>';
+    }).join('');
   }
 
   function openExamSetup() {
@@ -278,9 +282,30 @@
     return { id: 'exam-calc-' + Math.random().toString(36).slice(2, 8), prompt, kind: 'input', answer: examNumber(answer), explanation, visual: visual || null };
   }
 
-  function buildQuickCalculations(grade, count) {
+  function buildQuickCalculations(grade, count, challenge) {
     const out = [];
     for (let index = 0; index < (count || 12); index += 1) {
+      if (challenge && index % 2 === 0) {
+        let a; let b; let c; let answer; let prompt; let explanation;
+        if (grade <= 1) {
+          a = 6 + Math.floor(Math.random() * 6); b = 2 + Math.floor(Math.random() * 6); c = 1 + Math.floor(Math.random() * 5);
+          if (index % 4 === 0) { answer = a + b - c; prompt = a + ' + ' + b + ' − ' + c + ' = （　）'; explanation = '从左往右算：' + a + ' + ' + b + ' = ' + (a + b) + '，再减 ' + c + '，等于 ' + answer + '。'; }
+          else { if (b + c > a) a = b + c + 1; answer = a - b + c; prompt = a + ' − ' + b + ' + ' + c + ' = （　）'; explanation = '从左往右算：' + a + ' − ' + b + ' = ' + (a - b) + '，再加 ' + c + '，等于 ' + answer + '。'; }
+        } else if (grade === 2) {
+          a = 2 + Math.floor(Math.random() * 8); b = 2 + Math.floor(Math.random() * 8); c = 1 + Math.floor(Math.random() * 12);
+          if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法 ' + a + ' × ' + b + ' = ' + (a * b) + '，再加 ' + c + '，得到 ' + answer + '。'; }
+          else { const product = a * b; if (c > product) c = product - 1; answer = product - c; prompt = a + ' × ' + b + ' − ' + c + ' = （　）'; explanation = '先算乘法 ' + a + ' × ' + b + ' = ' + product + '，再减 ' + c + '，得到 ' + answer + '。'; }
+        } else if (grade <= 4) {
+          a = 12 + Math.floor(Math.random() * 30); b = 2 + Math.floor(Math.random() * 8); c = 10 + Math.floor(Math.random() * 60);
+          if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法，再加 ' + c + '，结果是 ' + answer + '。'; }
+          else { answer = a * b - c; if (answer < 0) { c = 5; answer = a * b - c; } prompt = a + ' × ' + b + ' − ' + c + ' = （　）'; explanation = '先算乘法，再减 ' + c + '，结果是 ' + answer + '。'; }
+        } else {
+          const x = (12 + Math.floor(Math.random() * 50)) / 10; const whole = 2 + Math.floor(Math.random() * 6); const add = (2 + Math.floor(Math.random() * 40)) / 10;
+          answer = Number((x * whole + add).toFixed(2)); prompt = x.toFixed(1) + ' × ' + whole + ' + ' + add.toFixed(1) + ' = （　）'; explanation = '先算乘法，再加上 ' + add.toFixed(1) + '，结果是 ' + answer + '。';
+        }
+        out.push(makeExamInput(prompt, answer, explanation));
+        continue;
+      }
       let a; let b; let answer; let prompt; let explanation;
       if (grade <= 1) {
         a = 2 + Math.floor(Math.random() * 8); b = 1 + Math.floor(Math.random() * 8);
@@ -379,16 +404,27 @@
     } catch (_) { return []; }
   }
 
-  function buildChartQuestions() {
+  function buildChartQuestions(challenge) {
     const labels = ['跳绳', '踢球', '画画', '阅读'];
     const values = shuffle([4, 5, 6, 7, 8, 9]).slice(0, 4);
     const maxIndex = values.indexOf(Math.max(...values));
     const visual = { type: 'bars', labels: labels, values: values, title: '兴趣小组人数统计图' };
-    const choiceQuestion = {
+    const maxValue = Math.max(...values), minValue = Math.min(...values);
+    const minLabel = labels[values.indexOf(minValue)];
+    const diffValue = maxValue - minValue;
+    const diffOptions = [];
+    [diffValue, maxValue, minValue, maxValue + minValue, diffValue + 1, Math.max(1, diffValue - 1)].forEach(function (value) {
+      if (!diffOptions.includes(String(value))) diffOptions.push(String(value));
+    });
+    const choiceQuestion = challenge ? {
+      id: 'exam-chart-choice', prompt: '根据条形统计图，参加人数最多的比最少的多多少人？', kind: 'choice',
+      options: shuffle(diffOptions.slice(0, 4)), answer: String(diffValue),
+      explanation: '最多的是' + labels[maxIndex] + ' ' + maxValue + ' 人，最少的是' + minLabel + ' ' + minValue + ' 人：' + maxValue + ' − ' + minValue + ' = ' + diffValue + '（人）。',
+      visual: visual,
+    } : {
       id: 'exam-chart-choice', prompt: '根据条形统计图，参加人数最多的是哪一项？', kind: 'choice',
       options: shuffle([...labels]), answer: labels[maxIndex],
-      explanation: '条形最高的表示人数最多，' + labels[maxIndex] + '有 ' + values[maxIndex] + ' 人。',
-      visual: visual,
+      explanation: '条形最高的表示人数最多，' + labels[maxIndex] + '有 ' + values[maxIndex] + ' 人。', visual: visual,
     };
     const total = values.reduce(function (sum, value) { return sum + value; }, 0);
     const inputQuestion = {
@@ -442,14 +478,31 @@
     return out;
   }
 
-  function buildExamPaper(scope, chapters, selectedChapter) {
+  function examComplexity(question) {
+    const prompt = String(question.prompt || '');
+    let score = prompt.length;
+    if (question.visual) score += 25;
+    if (/一共|还剩|相差|平均|倍|至少|原有|再过|先.*再|每个/.test(prompt)) score += 24;
+    if ((prompt.match(/\d+/g) || []).length >= 3) score += 12;
+    if (/钟面上的时刻|数一数，图中/.test(prompt)) score -= 12;
+    return score;
+  }
+
+  function rankExamQuestions(questions, challenge) {
+    return challenge
+      ? questions.slice().sort(function (a, b) { return examComplexity(b) - examComplexity(a); })
+      : shuffle(questions);
+  }
+
+  function buildExamPaper(scope, chapters, selectedChapter, difficulty) {
     const grade = store.settings.grade;
+    const challenge = difficulty !== 'standard';
     const primaryChapters = scope === 'whole' ? chapters : [selectedChapter].filter(Boolean);
     const primaryPool = collectExamPool(primaryChapters, scope === 'whole' ? 14 : 55);
     const backupPool = collectExamPool(chapters, scope === 'whole' ? 8 : 16);
-    const arithmeticPool = buildQuickCalculations(grade, 18);
+    const arithmeticPool = buildQuickCalculations(grade, 18, challenge);
 
-    const charts = buildChartQuestions();
+    const charts = buildChartQuestions(challenge);
     const choiceSources = uniqueExamPool([
       charts.choiceQuestion,
       ...primaryPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; }),
@@ -460,8 +513,8 @@
       const converted = question.kind === 'choice' ? question : convertExamChoice(question);
       if (converted && !choiceSources.some(function (item) { return examQuestionKey(item) === examQuestionKey(converted); })) choiceSources.push(converted);
     });
-    const visualChoices = shuffle(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }));
-    const normalChoices = shuffle(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }));
+    const visualChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }), challenge);
+    const normalChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }), challenge);
     const choices = [charts.choiceQuestion].concat(visualChoices.slice(0, 3), normalChoices.slice(0, 5));
     while (choices.length < 9) {
       const converted = convertExamChoice(arithmeticPool[choices.length % arithmeticPool.length]);
@@ -474,12 +527,12 @@
       ...backupPool.filter(function (q) { return q.kind === 'input'; }),
       ...arithmeticPool
     ]);
-    const visualFills = shuffle(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }));
-    const normalFills = shuffle(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }));
+    const visualFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }), challenge);
+    const normalFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }), challenge);
     const fills = [charts.inputQuestion].concat(visualFills.slice(0, 2), normalFills.slice(0, 8));
     while (fills.length < 11) fills.push(arithmeticPool[fills.length % arithmeticPool.length]);
     const judges = buildJudgeQuestions(grade, 10);
-    const quick = buildQuickCalculations(grade, 12);
+    const quick = buildQuickCalculations(grade, 12, challenge);
     let mixed = buildMixedExamQuestions(grade);
     if (mixed.length < 3) mixed = mixed.concat(buildQuickCalculations(grade, 3)).slice(0, 3);
     let diagram = uniqueExamPool([...primaryPool, ...backupPool]).find(function (q) { return q.kind === 'input' && q.visual; });
@@ -491,7 +544,7 @@
       ...primaryPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); }),
       ...backupPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); })
     ]);
-    let words = shuffle(wordSources.length >= 9 ? wordSources : wordSources.concat(buildWordFallback(grade, 14 - wordSources.length))).slice(0, 9);
+    let words = rankExamQuestions(wordSources.length >= 9 ? wordSources : wordSources.concat(buildWordFallback(grade, 14 - wordSources.length)), challenge).slice(0, 9);
     while (words.length < 9) words = words.concat(buildWordFallback(grade, 9 - words.length));
 
     const sections = {
@@ -545,23 +598,24 @@
     return { complete: complete, total: exam.items.length, parts: parts, partsTotal: partsTotal };
   }
 
-  function startExam(scope = 'whole', chapterId = '') {
+  function startExam(scope = 'whole', chapterId = '', difficulty = 'challenge') {
     const chapters = currentChapters();
     const selectedChapter = scope === 'chapter' ? chapters.find((chapter) => chapter.id === chapterId) : null;
     if (scope === 'chapter' && !selectedChapter) { toast('没有找到所选章节，请重新选择。', 'error'); return; }
-    const items = buildExamPaper(scope, chapters, selectedChapter);
+    const level = difficulty === 'standard' ? 'standard' : 'challenge';
+    const items = buildExamPaper(scope, chapters, selectedChapter, level);
     if (items.length !== EXAM_ITEM_COUNT) { toast('考试试卷生成失败，请稍后再试。', 'error'); return; }
     closeExamSetup();
     clearInterval(examTimerId);
     const { grade, semester, textbook } = store.settings;
     const book = TEXTBOOKS.find((b) => b.id === textbook) || TEXTBOOKS[0];
     const title = scope === 'whole' ? `${GRADE_META[grade].label}${semester === 1 ? '上册' : '下册'} · 整册综合考试` : `${selectedChapter.title} · 章节考试`;
-    lastExamConfig = { scope, chapterId: selectedChapter?.id || '', grade, semester, textbook };
+    lastExamConfig = { scope, chapterId: selectedChapter?.id || '', grade, semester, textbook, difficulty: level };
     const now = Date.now();
     exam = {
       id: `exam-${now}-${Math.random().toString(36).slice(2, 7)}`,
       scope, chapterId: selectedChapter?.id || '', title, icon: selectedChapter?.icon || '📝',
-      grade, semester, textbook, textbookLabel: book.label,
+      grade, semester, textbook, textbookLabel: book.label, difficulty: level,
       items, answers: items.map((item) => item.parts.map(() => '')), index: 0,
       startedAt: now, endsAt: now + EXAM_DURATION_SECONDS * 1000,
       secondsLeft: EXAM_DURATION_SECONDS, submitting: false,
@@ -572,7 +626,7 @@
     $('#examResultOverlay').hidden = true;
     $('#examTitleIcon').textContent = exam.icon;
     $('#examTitle').textContent = exam.title;
-    $('#examTitleMeta').textContent = `${book.label} · 60 分钟 · 满分 100 分`;
+    $('#examTitleMeta').textContent = `${book.label} · ${level === 'challenge' ? '提高卷' : '标准卷'} · 60 分钟 · 满分 100 分`;
     renderExamQuestion();
     updateExamTimer();
     examTimerId = setInterval(updateExamTimer, 500);
@@ -703,6 +757,7 @@
       id: source.id, createdAt: Date.now(), scope: source.scope,
       chapterId: source.chapterId, chapterTitle: source.title, chapterIcon: source.icon, title: source.title,
       grade: source.grade, semester: source.semester, textbook: source.textbook, textbookLabel: source.textbookLabel,
+      difficulty: source.difficulty || 'challenge',
       score: score, totalScore: 100, correct: correctItems, total: totalItems, wrong: totalItems - correctItems,
       earnedPoints: score, partsTotal: answerDetails.length,
       usedSeconds: autoSubmitted ? EXAM_DURATION_SECONDS : usedSeconds, autoSubmitted: autoSubmitted,
@@ -710,6 +765,7 @@
     };
     store.examHistory = [record, ...(store.examHistory || [])].slice(0, 50);
     saveStore();
+    renderExamHistoryList();
     lastExamRecord = record;
     exam = null;
     $('#examClock').classList.remove('urgent');
@@ -729,7 +785,7 @@
     $('#examFinalScore').textContent = score;
     $('#examScoreRing').style.setProperty('--score-pct', score + '%');
     $('#examScoreComment').textContent = comments;
-    $('#examResultChapter').textContent = (record.textbookLabel || '') + ' · ' + record.title;
+    $('#examResultChapter').textContent = (record.textbookLabel || '') + ' · ' + (record.difficulty === 'standard' ? '标准卷' : '提高卷') + ' · ' + record.title;
     $('#examResultCorrect').textContent = record.correct + ' / ' + record.total;
     $('#examResultWrong').textContent = record.wrong;
     $('#examResultUsed').textContent = formatExamClock(record.usedSeconds);
@@ -751,7 +807,7 @@
         return '<article class="exam-review-item"><header><span>' + escapeHtml(item.sectionTitle || '错题') + ' · ' + escapeHtml(itemLabel) + pointsText + '</span><span>你的答案：' + escapeHtml(item.userAnswer || '未作答') + '</span></header><p>' + escapeHtml(question.prompt) + '</p>' + (visualHtml ? '<div class="exam-review-visual">' + visualHtml + '</div>' : '') + '<div class="exam-review-answer"><b>正确答案：' + escapeHtml(String(question.answer)) + '</b><br>' + escapeHtml(question.explanation || '请重新读题，再检查每一步。') + '</div></article>';
       }).join('');
     }
-    lastExamConfig = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook };
+    lastExamConfig = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook, difficulty: record.difficulty || 'challenge' };
     $('#examResultAgainBtn').hidden = false;
     $('#examResultOverlay').hidden = false;
     $('#examResultOverlay').scrollTop = 0;
@@ -786,7 +842,7 @@
     if (lastExamConfig.textbook && lastExamConfig.textbook !== store.settings.textbook) store.settings.textbook = lastExamConfig.textbook;
     saveStore();
     renderHome();
-    startExam(lastExamConfig.scope, lastExamConfig.chapterId);
+    startExam(lastExamConfig.scope, lastExamConfig.chapterId, lastExamConfig.difficulty);
   }
 
   function renderFlatMap(chapters) {
@@ -1387,13 +1443,13 @@
   $$('[data-exam-close]').forEach((btn) => btn.addEventListener('click', closeExamSetup));
   $('#startExamBtn').addEventListener('click', () => {
     const value = $('#examChapterSelect').value;
-    if (value === 'whole') startExam('whole');
-    else startExam('chapter', value);
+    const difficulty = $('#examDifficultySelect').value;
+    if (value === 'whole') startExam('whole', '', difficulty);
+    else startExam('chapter', value, difficulty);
   });
-  $('#examHistoryList').addEventListener('click', (event) => {
+  $('#examHomeHistory').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-exam-record]'); if (!btn) return;
     const record = (store.examHistory || []).find((item) => item.id === btn.dataset.examRecord); if (!record) return;
-    closeExamSetup();
     showExamResultRecord(record);
   });
   $('#examExitBtn').addEventListener('click', () => {
