@@ -12,6 +12,7 @@
   var audioCtx = null;
   var lastFrame = performance.now();
   var reactionTimer = null;
+  var moreActive = false;
 
   function loadStore() {
     try {
@@ -76,6 +77,7 @@
   }
 
   function stop() {
+    if (moreActive && window.MoreMathGames) { window.MoreMathGames.stop(); moreActive = false; }
     if (current) current.runId++;
     current = null;
     $('#rocketResult').hidden = true; $('#bubbleResult').hidden = true;
@@ -84,7 +86,16 @@
   function start(kind, unit, stage, withGuide) {
     stop();
     initAudio();
-    $('#lobbyView').hidden = true; $('#battleView').hidden = true; $('#rocketView').hidden = true; $('#bubbleView').hidden = true;
+    $('#lobbyView').hidden = true; $('#battleView').hidden = true;
+    if (['mole', 'bridge', 'memory'].indexOf(kind) >= 0 && window.MoreMathGames) {
+      moreActive = true;
+      window.MoreMathGames.start(kind, unit, stage);
+      if (withGuide) window.MoreMathGames.openGuide(kind);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    $$('.arcade-view').forEach(function (view) { if (view.id !== 'rocketView' && view.id !== 'bubbleView') view.hidden = true; });
+    $('#rocketView').hidden = true; $('#bubbleView').hidden = true;
     if (kind === 'rocket') {
       $('#rocketView').hidden = false;
       current = createRocket(unit, stage);
@@ -94,7 +105,7 @@
       rocketQuestion();
       rocketRender();
       if (withGuide) openArcadeGuide();
-    } else {
+    } else if (kind === 'bubble') {
       $('#bubbleView').hidden = false;
       current = createBubble(unit, stage);
       $('#bubbleScope').textContent = API.getScopeLabel(unit);
@@ -103,6 +114,9 @@
       bubbleQuestion();
       bubbleRender();
       if (withGuide) openArcadeGuide();
+    } else {
+      API.goLobby();
+      return;
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }

@@ -1,8 +1,8 @@
-const CACHE_NAME = 'math-adventure-v17';
+const CACHE_NAME = 'math-adventure-v18';
 const ASSETS = [
   './', './index.html', './practice.html',
   './css/game.css', './css/style.css', './css/visuals.css',
-  './js/curriculum.js', './js/generators.js', './js/visuals.js', './js/game.js', './js/altgames.js', './js/app.js',
+  './js/curriculum.js', './js/generators.js', './js/visuals.js', './js/game.js', './js/moregames.js', './js/altgames.js', './js/app.js',
   './assets/favicon.svg', './manifest.webmanifest',
 ];
 

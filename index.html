@@ -50,7 +50,7 @@
 
     <main class="defense-content" id="defenseContent" hidden>
       <section class="defense-top-panel">
-        <div class="defense-top-copy"><span class="eyebrow">MATH DEFENSE</span><h1>数学保卫战</h1><p>先确认学习范围，下方知识战场会立即更新；再挑选知识战场、玩法和难度，开始数学挑战。</p><div class="defense-top-points"><span>⚔ 答题即攻击</span><span>🎮 3 种玩法</span><span>📚 多教材版本</span><span>⭐ 三星挑战</span></div></div>
+        <div class="defense-top-copy"><span class="eyebrow">MATH DEFENSE</span><h1>数学保卫战</h1><p>先确认学习范围，再依次选择知识战场、出战课时、玩法和难度，开始数学挑战。</p><div class="defense-top-points"><span>⚔ 答题即攻击</span><span>🎮 6 种玩法</span><span>📚 多教材版本</span><span>⭐ 三星挑战</span></div></div>
         <section class="defense-scope-panel" aria-label="选择学习范围">
           <div class="defense-scope-head"><span class="step-number">1</span><div><small>第一步 · 选择学习范围</small><b>年级、学期和教材版本</b></div></div>
           <div class="hero-scope-picker scope-light" aria-label="切换学习范围">
@@ -64,30 +64,31 @@
 
       <section class="unit-section" id="unitSection">
         <div class="section-title">
-          <div><span class="eyebrow">STEP 2 · 选择知识战场</span><h2>选择知识战场</h2><p id="unitSectionHint">每个战场对应教材中的一个知识章节，题目会随所选课时变化。</p></div>
+          <div class="step-heading"><span class="step-number">2</span><div><span class="eyebrow">STEP 2 · 选择知识战场</span><h2>选择知识战场</h2><p id="unitSectionHint">每个战场对应教材中的一个知识章节，题目会随所选课时变化。</p></div></div>
           <div class="section-tools"><div class="record-box"><span>我的战绩</span><b id="lobbyBestScore">0</b><small>最高分</small><b id="lobbyClears">0</b><small>通关次数</small></div></div>
         </div>
         <div class="unit-grid" id="unitGrid"></div>
         <section class="launch-panel" id="launchPanel">
           <div class="launch-art" id="launchArt">🍎</div>
-          <div class="launch-info"><span class="eyebrow" id="launchUnitLabel">知识战场 1</span><h2 id="launchUnitTitle">数一数·比多少</h2><p id="launchUnitDesc">确认当前知识战场和出战课时。</p></div>
+          <div class="launch-info"><div class="launch-step-title"><span class="step-number">3</span><small>第三步 · 选择出战课时</small></div><span class="eyebrow" id="launchUnitLabel">知识战场 1</span><h2 id="launchUnitTitle">数一数·比多少</h2><p id="launchUnitDesc">确认当前知识战场和出战课时。</p></div>
           <label class="launch-select"><span>出战课时</span><select id="stageSelect"></select></label>
         </section>
       </section>
 
       <section class="mode-section">
-        <div class="mode-title"><div><span class="eyebrow">STEP 3 · 选择玩法</span><h2>最后选择玩法</h2></div><p>选好知识战场后，再决定用哪种游戏开始挑战。</p></div>
+        <div class="mode-title"><div class="step-heading"><span class="step-number">4</span><div><span class="eyebrow">STEP 4 · 选择玩法</span><h2>最后选择玩法</h2></div></div><p>六种玩法各有三步说明，直接看卡片选择即可。</p></div>
         <div class="mode-grid" id="modeGrid">
-          <button class="mode-card selected" data-mode="defense" style="--mc:#58b97e"><span class="mode-icon">🛡️</span><div><small>策略塔防</small><h3>花园塔防</h3><p>答对题发射炮弹，收集阳光种植物，守住房子击退 5 波错题怪。</p></div><b>当前玩法 ✓</b></button>
-          <button class="mode-card" data-mode="rocket" style="--mc:#ef7b5f"><span class="mode-icon">🚀</span><div><small>限时竞速</small><h3>极速火箭赛</h3><p>70 秒冲过终点！答对题加速前进，答错会减速，连对还能额外冲刺。</p></div><b>选择玩法 →</b></button>
-          <button class="mode-card" data-mode="bubble" style="--mc:#6d82e8"><span class="mode-icon">🫧</span><div><small>反应挑战</small><h3>知识泡泡</h3><p>答案藏在四处漂浮的气泡里，快速找到并戳破正确气泡，完成 12 连击。</p></div><b>选择玩法 →</b></button>
+          <button class="mode-card selected" data-mode="defense" style="--mc:#58b97e"><span class="mode-icon">🛡️</span><div><small>策略塔防</small><h3>花园塔防</h3><p>答对题发射炮弹，收集阳光种植物，守住房子击退错题怪。</p><ol class="mode-card-steps"><li>看题答对，发射智慧炮弹</li><li>收集阳光，在草坪种植物</li><li>守住房子，击退 5 波怪物</li></ol></div><b>当前玩法 ✓</b></button>
+          <button class="mode-card" data-mode="rocket" style="--mc:#ef7b5f"><span class="mode-icon">🚀</span><div><small>限时竞速</small><h3>极速火箭赛</h3><p>70 秒内抢答，让火箭沿着赛道冲向终点。</p><ol class="mode-card-steps"><li>快速读题并选对答案</li><li>答对前进，连对触发冲刺</li><li>在倒计时结束前冲过终点</li></ol></div><b>选择玩法 →</b></button>
+          <button class="mode-card" data-mode="bubble" style="--mc:#6d82e8"><span class="mode-icon">🫧</span><div><small>反应挑战</small><h3>知识泡泡</h3><p>在四处漂浮的泡泡里找到正确答案。</p><ol class="mode-card-steps"><li>读题并在心里算出答案</li><li>找到并戳破正确气泡</li><li>50 秒内完成 12 次命中</li></ol></div><b>选择玩法 →</b></button>
+          <button class="mode-card" data-mode="mole" style="--mc:#d58a43"><span class="mode-icon">🔨</span><div><small>眼力反应</small><h3>数学打地鼠</h3><p>正确答案藏在冒头的地鼠洞里，看准再敲。</p><ol class="mode-card-steps"><li>看清右侧题目和图形</li><li>在 9 个洞里找到正确答案</li><li>50 秒内敲对 10 次获胜</li></ol></div><b>选择玩法 →</b></button>
+          <button class="mode-card" data-mode="bridge" style="--mc:#2f9b95"><span class="mode-icon">🌉</span><div><small>闯关挑战</small><h3>智慧过河</h3><p>答对一道题，踩对一块石头，向对岸前进。</p><ol class="mode-card-steps"><li>读题后选择正确石头</li><li>答对前进，答错失去 1 次机会</li><li>成功走过 12 块石头到对岸</li></ol></div><b>选择玩法 →</b></button>
+          <button class="mode-card" data-mode="memory" style="--mc:#8b63d7"><span class="mode-icon">🃏</span><div><small>记忆配对</small><h3>算式翻牌赛</h3><p>翻开算式卡和答案卡，把正确的配成一对。</p><ol class="mode-card-steps"><li>先翻开一张算式卡</li><li>再找到它对应的答案卡</li><li>90 秒内完成 3 轮配对</li></ol></div><b>选择玩法 →</b></button>
         </div>
       </section>
 
-      <section class="how-strip" id="howStrip"></section>
-
       <section class="mode-action-bar" id="modeActionBar">
-        <div class="mode-action-info"><span class="step-number">3</span><div><small>第三步 · 确认玩法并开始</small><b id="modeActionTitle">花园塔防</b></div></div>
+        <div class="mode-action-info"><span class="step-number">5</span><div><small>第五步 · 确认难度并开始</small><b id="modeActionTitle">花园塔防</b></div></div>
         <label class="launch-select difficulty"><span>战斗难度</span><select id="difficultySelect"><option value="normal">标准模式 · 适合初学</option><option value="hard">挑战模式 · 敌潮增强</option></select></label>
         <button class="launch-btn" id="launchBtn"><span>开始花园塔防</span><i>⚔</i></button>
       </section>
@@ -239,6 +240,97 @@
     </div>
   </div>
 
+  <section class="arcade-view more-view mole-view" id="moleView" hidden>
+    <header class="arcade-header">
+      <button class="battle-back" id="moleBackBtn"><span>←</span><b>返回大厅</b></button>
+      <div class="battle-title"><span>🔨</span><div><small id="moleScope">知识挑战</small><h1 id="moleStageTitle">数学打地鼠</h1></div></div>
+      <div class="arcade-hud">
+        <div class="hud-pill time-pill"><span>剩余</span><b id="moleTime">50.0</b><small>秒</small></div>
+        <div class="hud-pill score-pill"><span>得分</span><b id="moleScore">0</b></div>
+        <div class="hud-pill combo-pill"><span>🔥 连对</span><b id="moleCombo">0</b></div>
+        <button class="hud-btn" id="moleSoundBtn">♪</button>
+      </div>
+    </header>
+    <main class="more-game-layout">
+      <section class="mole-stage">
+        <div class="more-stage-head"><div><span class="eyebrow">WHACK THE ANSWER</span><h2>敲中正确答案</h2></div><span class="more-goal-pill" id="moleHits">已敲对 0 / 10</span></div>
+        <div class="mole-field" id="moleField"></div>
+        <div class="more-reaction" id="moleReaction"></div>
+      </section>
+      <aside class="arcade-question-panel">
+        <div class="console-head"><div><span class="eyebrow">MATH QUESTION</span><h2>看清题目再敲</h2></div><span class="streak-pill" id="moleStreakLabel">连对 0</span></div>
+        <div class="arcade-question-card"><div class="question-meta"><span id="moleSkill">本课知识</span><em id="moleQNum">第 1 题</em></div><p class="question-text" id="moleQuestionText">题目加载中…</p><div class="arcade-question-visual" id="moleVisual" hidden></div><div class="game-feedback" id="moleFeedback" hidden><b id="moleFeedbackTitle"></b><p id="moleFeedbackText"></p></div></div>
+        <div class="bubble-instruction"><span>👆</span><div><b>四只地鼠带着四个答案</b><p>敲对得分，敲错扣 3 秒。图形题先看清图再作答。</p></div></div>
+      </aside>
+    </main>
+    <div class="arcade-result" id="moleResult" hidden><div class="arcade-result-card"><span class="result-label" id="moleResultLabel">MOLE MASTER</span><div class="result-stars" id="moleStars"><span>★</span><span>★</span><span>★</span></div><h1 id="moleResultTitle">打地鼠完成！</h1><p id="moleResultSubtitle"></p><div class="result-grid"><div><span>最终得分</span><b id="moleFinalScore">0</b></div><div><span>敲对</span><b id="moleCorrect">0 / 0</b></div><div><span>目标</span><b id="moleFinalHits">0 / 10</b></div><div><span>最高连对</span><b id="moleMaxCombo">0</b></div></div><div class="result-actions"><button class="result-secondary" id="moleLobbyBtn">返回大厅</button><button class="result-primary" id="moleAgainBtn">再玩一次 →</button></div></div></div>
+  </section>
+
+  <section class="arcade-view more-view bridge-view" id="bridgeView" hidden>
+    <header class="arcade-header">
+      <button class="battle-back" id="bridgeBackBtn"><span>←</span><b>返回大厅</b></button>
+      <div class="battle-title"><span>🌉</span><div><small id="bridgeScope">知识闯关</small><h1 id="bridgeStageTitle">智慧过河</h1></div></div>
+      <div class="arcade-hud">
+        <div class="hud-pill time-pill"><span>剩余</span><b id="bridgeTime">90.0</b><small>秒</small></div>
+        <div class="hud-pill score-pill"><span>得分</span><b id="bridgeScore">0</b></div>
+        <div class="hud-pill defend-pill"><span>❤️ 机会</span><b id="bridgeLives">3</b></div>
+        <button class="hud-btn" id="bridgeSoundBtn">♪</button>
+      </div>
+    </header>
+    <main class="more-game-layout">
+      <section class="bridge-stage">
+        <div class="more-stage-head"><div><span class="eyebrow">CROSS THE RIVER</span><h2>踩对答案石过河</h2></div><span class="more-goal-pill" id="bridgeProgressText">已前进 0 / 12</span></div>
+        <div class="bridge-river"><div class="bridge-trail" id="bridgeTrail"></div><div class="bridge-runner" id="bridgeRunner"><span>🦊</span><small>小小数学家</small></div><div class="bridge-goal">🏁<small>对岸</small></div></div>
+        <div class="bridge-answer-label">从下面四块答案石中选出正确的一块</div>
+        <div class="bridge-answers" id="bridgeAnswers"></div>
+        <div class="more-reaction" id="bridgeReaction"></div>
+      </section>
+      <aside class="arcade-question-panel">
+        <div class="console-head"><div><span class="eyebrow">MATH BRIDGE</span><h2>本题选择</h2></div><span class="streak-pill" id="bridgeStreakLabel">连对 0</span></div>
+        <div class="arcade-question-card"><div class="question-meta"><span id="bridgeSkill">本课知识</span><em id="bridgeQNum">第 1 题</em></div><p class="question-text" id="bridgeQuestionText">题目加载中…</p><div class="arcade-question-visual" id="bridgeVisual" hidden></div><div class="game-feedback" id="bridgeFeedback" hidden><b id="bridgeFeedbackTitle"></b><p id="bridgeFeedbackText"></p></div></div>
+        <div class="rocket-tip"><span>🌉</span><p>答对前进一块石头并得分；答错消耗 1 次机会，3 次机会用完挑战结束。</p></div>
+      </aside>
+    </main>
+    <div class="arcade-result" id="bridgeResult" hidden><div class="arcade-result-card"><span class="result-label" id="bridgeResultLabel">BRIDGE CROSSED</span><div class="result-stars" id="bridgeStars"><span>★</span><span>★</span><span>★</span></div><h1 id="bridgeResultTitle">成功到达对岸！</h1><p id="bridgeResultSubtitle"></p><div class="result-grid"><div><span>最终得分</span><b id="bridgeFinalScore">0</b></div><div><span>答对</span><b id="bridgeCorrect">0 / 0</b></div><div><span>前进</span><b id="bridgeFinalProgress">0 / 12</b></div><div><span>最高连对</span><b id="bridgeMaxCombo">0</b></div></div><div class="result-actions"><button class="result-secondary" id="bridgeLobbyBtn">返回大厅</button><button class="result-primary" id="bridgeAgainBtn">再挑战 →</button></div></div></div>
+  </section>
+
+  <section class="arcade-view more-view memory-view" id="memoryView" hidden>
+    <header class="arcade-header">
+      <button class="battle-back" id="memoryBackBtn"><span>←</span><b>返回大厅</b></button>
+      <div class="battle-title"><span>🃏</span><div><small id="memoryScope">知识配对</small><h1 id="memoryStageTitle">算式翻牌赛</h1></div></div>
+      <div class="arcade-hud">
+        <div class="hud-pill time-pill"><span>剩余</span><b id="memoryTime">90.0</b><small>秒</small></div>
+        <div class="hud-pill score-pill"><span>得分</span><b id="memoryScore">0</b></div>
+        <div class="hud-pill combo-pill"><span>轮次</span><b id="memoryRound">1 / 3</b></div>
+        <button class="hud-btn" id="memorySoundBtn">♪</button>
+      </div>
+    </header>
+    <main class="more-game-layout">
+      <section class="memory-stage">
+        <div class="more-stage-head"><div><span class="eyebrow">MATCH THE CARDS</span><h2>算式和答案配成一对</h2></div><span class="more-goal-pill" id="memoryPairs">本轮配对 0 / 4</span></div>
+        <div class="memory-board" id="memoryBoard"></div>
+        <div class="more-reaction" id="memoryReaction"></div>
+      </section>
+      <aside class="arcade-question-panel memory-panel">
+        <div class="console-head"><div><span class="eyebrow">MEMORY TIPS</span><h2>翻牌记忆挑战</h2></div><span class="streak-pill" id="memoryStreakLabel">连配 0</span></div>
+        <div class="memory-help-card"><span>🧠</span><div><b>先找算式，再找答案</b><p>每次翻开两张卡。正确配对会永久消除并加分；配对错误扣 2 秒，卡片会重新盖回去。</p></div></div>
+        <div class="memory-progress-card"><b>本轮已经配对</b><div id="memoryMatchedList" class="memory-matched-list"></div></div>
+        <div class="game-feedback" id="memoryFeedback" hidden><b id="memoryFeedbackTitle"></b><p id="memoryFeedbackText"></p></div>
+      </aside>
+    </main>
+    <div class="arcade-result" id="memoryResult" hidden><div class="arcade-result-card"><span class="result-label" id="memoryResultLabel">MEMORY MASTER</span><div class="result-stars" id="memoryStars"><span>★</span><span>★</span><span>★</span></div><h1 id="memoryResultTitle">翻牌完成！</h1><p id="memoryResultSubtitle"></p><div class="result-grid"><div><span>最终得分</span><b id="memoryFinalScore">0</b></div><div><span>配对成功</span><b id="memoryCorrect">0</b></div><div><span>完成轮次</span><b id="memoryFinalRounds">0 / 3</b></div><div><span>最高连配</span><b id="memoryMaxCombo">0</b></div></div><div class="result-actions"><button class="result-secondary" id="memoryLobbyBtn">返回大厅</button><button class="result-primary" id="memoryAgainBtn">再玩一次 →</button></div></div></div>
+  </section>
+
+  <div class="arcade-guide-layer" id="moreGuide" hidden>
+    <div class="arcade-guide-card">
+      <div class="guide-top"><span class="guide-icon" id="moreGuideIcon">🔨</span><div><small id="moreGuideStep">新玩法引导 · 1 / 3</small><h2 id="moreGuideTitle"></h2></div></div>
+      <div class="guide-demo" id="moreGuideDemo"></div>
+      <p id="moreGuideText"></p>
+      <div class="guide-dots" id="moreGuideDots"></div>
+      <div class="guide-actions"><button class="guide-skip" id="moreGuideSkip">跳过引导</button><button class="guide-next" id="moreGuideNext"><span id="moreGuideNextText">下一步</span><b>→</b></button></div>
+    </div>
+  </div>
+
   <div class="modal-layer" id="practiceHelpModal" role="dialog" aria-modal="true">
     <div class="how-modal practice-help-modal">
       <button class="modal-x" data-practice-close>×</button><span class="eyebrow">CHAPTER PRACTICE</span><h2>数学章节练习怎么玩？</h2>
@@ -252,13 +344,14 @@
     <div class="how-modal">
       <button class="modal-x" id="howCloseBtn">×</button>
       <span class="eyebrow">HOW TO PLAY</span><h2>数学保卫战怎么玩？</h2>
-      <p class="how-intro">先按下面的步骤进入保卫战，再选择喜欢的玩法。同一个年级、教材和课时可以换三种完全不同的游戏。</p>
+      <p class="how-intro">先按下面的步骤进入保卫战。同一个年级、教材和课时可以换六种完全不同的游戏，每张玩法卡上也直接写好了三步说明。</p>
       <div class="how-start-steps" aria-label="数学保卫战开始步骤">
         <article><span>1</span><div><small>第一步</small><b>选择学习范围</b><p>先选年级、学期和教材版本，下方知识战场会自动更新。</p></div></article>
-        <article><span>2</span><div><small>第二步</small><b>选择知识战场</b><p>点选一个章节或单元，再确认本次出战的课时。</p></div></article>
-        <article><span>3</span><div><small>第三步</small><b>选择玩法</b><p>在花园塔防、极速火箭赛和知识泡泡中挑选一种。</p></div></article>
-        <article><span>4</span><div><small>第四步</small><b>确认难度并开始</b><p>选好难度后点击开始按钮，进入游戏认真读题作答。</p></div></article>
-        <article><span>5</span><div><small>第五步</small><b>看成绩再挑战</b><p>完成后查看分数、星级和连对表现，可以返回大厅继续挑战。</p></div></article>
+        <article><span>2</span><div><small>第二步</small><b>选择知识战场</b><p>点选一个章节或单元，确定本次考试的知识范围。</p></div></article>
+        <article><span>3</span><div><small>第三步</small><b>选择出战课时</b><p>在知识战场下方确认本次出战的具体课时。</p></div></article>
+        <article><span>4</span><div><small>第四步</small><b>最后选择玩法</b><p>在六种玩法中挑选一种，卡片上直接查看三步说明。</p></div></article>
+        <article><span>5</span><div><small>第五步</small><b>确认难度并开始</b><p>选好难度后点击开始按钮，进入游戏认真作答。</p></div></article>
+        <article><span>6</span><div><small>第六步</small><b>看成绩再挑战</b><p>查看分数、星级和连对表现，可以返回大厅再选玩法。</p></div></article>
       </div>
       <div class="how-modes">
         <article class="how-mode defense-how" style="--hc:#58b97e">
@@ -279,6 +372,24 @@
           <ul><li>戳对 +100 分并换下一题，连续戳对额外 +30</li><li>戳错扣 2 秒并显示解析</li><li>50 秒内完成 12 次命中即可获胜</li></ul>
           <button class="how-guide-btn" id="guideBubbleBtn"><span>🫧</span> 观看知识泡泡新手引导</button>
         </article>
+        <article class="how-mode mole-how" style="--hc:#d58a43">
+          <div class="how-mode-head"><span>🔨</span><div><small>眼力反应</small><h3>数学打地鼠</h3></div></div>
+          <p>看清右侧题目，从 9 个地鼠洞中找到写着正确答案的一只，看准再敲。</p>
+          <ul><li>答对 +100 分，并在 50 秒内敲对 10 次</li><li>敲错扣 3 秒，连续敲对会获得额外分数</li><li>题目带图形时，先数一数或读图再选择</li></ul>
+          <button class="how-guide-btn" id="guideMoleBtn"><span>🔨</span> 观看数学打地鼠新手引导</button>
+        </article>
+        <article class="how-mode bridge-how" style="--hc:#2f9b95">
+          <div class="how-mode-head"><span>🌉</span><div><small>闯关挑战</small><h3>智慧过河</h3></div></div>
+          <p>河面有四块答案石，选出写着正确答案的石头，让小伙伴向对岸前进。</p>
+          <ul><li>答对前进一块石头，连续答对得分更高</li><li>答错失去 1 次机会，3 次机会用完则挑战失败</li><li>成功走过 12 块石头到达对岸即可获胜</li></ul>
+          <button class="how-guide-btn" id="guideBridgeBtn"><span>🌉</span> 观看智慧过河新手引导</button>
+        </article>
+        <article class="how-mode memory-how" style="--hc:#8b63d7">
+          <div class="how-mode-head"><span>🃏</span><div><small>记忆配对</small><h3>算式翻牌赛</h3></div></div>
+          <p>桌上有算式卡和答案卡，记住它们的位置，把每道算式和正确答配成一对。</p>
+          <ul><li>每次翻开两张卡，配对成功即可消除</li><li>配错扣 2 秒，连续配对成功有额外奖励</li><li>90 秒内完成 3 轮、每轮 4 组配对即可获胜</li></ul>
+          <button class="how-guide-btn" id="guideMemoryBtn"><span>🃏</span> 观看算式翻牌赛新手引导</button>
+        </article>
       </div>
       <div class="how-actions"><button class="how-ok" id="howOkBtn">知道了</button></div>
     </div>
@@ -289,6 +400,7 @@
   <script src="js/generators.js"></script>
   <script src="js/visuals.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/moregames.js"></script>
   <script src="js/altgames.js"></script>
 </body>
 </html>

@@ -379,6 +379,58 @@
     } catch (_) { return []; }
   }
 
+  function buildChartQuestions() {
+    const labels = ['跳绳', '踢球', '画画', '阅读'];
+    const values = shuffle([4, 5, 6, 7, 8, 9]).slice(0, 4);
+    const maxIndex = values.indexOf(Math.max(...values));
+    const visual = { type: 'bars', labels: labels, values: values, title: '兴趣小组人数统计图' };
+    const choiceQuestion = {
+      id: 'exam-chart-choice', prompt: '根据条形统计图，参加人数最多的是哪一项？', kind: 'choice',
+      options: shuffle([...labels]), answer: labels[maxIndex],
+      explanation: '条形最高的表示人数最多，' + labels[maxIndex] + '有 ' + values[maxIndex] + ' 人。',
+      visual: visual,
+    };
+    const total = values.reduce(function (sum, value) { return sum + value; }, 0);
+    const inputQuestion = {
+      id: 'exam-chart-input', prompt: '根据条形统计图，四组一共有多少人？', kind: 'input',
+      answer: String(total), explanation: values.join(' + ') + ' = ' + total + '（人）。', visual: visual,
+    };
+    return { choiceQuestion: choiceQuestion, inputQuestion: inputQuestion };
+  }
+
+  function buildPriceProblemParts() {
+    return {
+      visual: { type: 'table', headers: ['商品', '单价'], rows: [['笔记本', '2元'], ['铅笔', '1元'], ['橡皮', '3元']] },
+      parts: [
+        { label: '（1）', points: 2, question: makeExamInput('买 1 本笔记本和 1 支铅笔，一共要花多少元？', 3, '笔记本 2 元，铅笔 1 元：2 + 1 = 3（元）。') },
+        { label: '（2）', points: 2, question: makeExamInput('买 4 块橡皮，一共要花多少元？', 12, '每块橡皮 3 元，买 4 块：3 × 4 = 12（元）。') },
+      ],
+    };
+  }
+
+  function buildGroupProblemParts() {
+    const groups = 4; const people = 3; const perGroup = 6; const total = groups * perGroup;
+    return {
+      visual: { type: 'objects', item: '🍎', count: 12, label: '共 ' + total + ' 个苹果' },
+      parts: [
+        { label: '（1）', points: 3, question: makeExamInput('把 ' + total + ' 个苹果平均分给 ' + groups + ' 个小组，每个小组分多少个？', perGroup, total + ' ÷ ' + groups + ' = ' + perGroup + '（个）。') },
+        { label: '（2）', points: 3, question: makeExamInput('每个小组有 ' + people + ' 人，平均每人分多少个？', perGroup / people, perGroup + ' ÷ ' + people + ' = ' + (perGroup / people) + '（个）。') },
+      ],
+    };
+  }
+
+  function buildFlowerProblemParts() {
+    const visual = { type: 'objects', item: '🌼', count: 6, label: '每个花坛栽 6 株花' };
+    return {
+      visual: visual,
+      parts: [
+        { label: '（1）', points: 3, question: makeExamInput('每个花坛栽 6 株花，2 个花坛一共可以栽多少株？', 12, '6 × 2 = 12（株）。') },
+        { label: '（2）', points: 3, question: makeExamInput('把 12 株花平均栽在 4 个花坛里，每个花坛栽多少株？', 3, '12 ÷ 4 = 3（株）。') },
+        { label: '（3）', points: 3, question: makeExamInput('把 12 株花栽到 2 个花坛里，一个花坛栽 5 株，另一个花坛栽多少株？', 7, '12 − 5 = 7（株）。') },
+      ],
+    };
+  }
+
   function buildWordFallback(grade, count) {
     const out = [];
     for (let index = 0; index < count; index += 1) {
@@ -397,7 +449,9 @@
     const backupPool = collectExamPool(chapters, scope === 'whole' ? 8 : 16);
     const arithmeticPool = buildQuickCalculations(grade, 18);
 
+    const charts = buildChartQuestions();
     const choiceSources = uniqueExamPool([
+      charts.choiceQuestion,
       ...primaryPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; }),
       ...backupPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; })
     ]);
@@ -406,18 +460,24 @@
       const converted = question.kind === 'choice' ? question : convertExamChoice(question);
       if (converted && !choiceSources.some(function (item) { return examQuestionKey(item) === examQuestionKey(converted); })) choiceSources.push(converted);
     });
-    const choices = shuffle(choiceSources).slice(0, 9);
+    const visualChoices = shuffle(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }));
+    const normalChoices = shuffle(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }));
+    const choices = [charts.choiceQuestion].concat(visualChoices.slice(0, 3), normalChoices.slice(0, 5));
     while (choices.length < 9) {
       const converted = convertExamChoice(arithmeticPool[choices.length % arithmeticPool.length]);
       if (converted) choices.push(converted);
     }
 
     const fillSources = uniqueExamPool([
+      charts.inputQuestion,
       ...primaryPool.filter(function (q) { return q.kind === 'input'; }),
       ...backupPool.filter(function (q) { return q.kind === 'input'; }),
       ...arithmeticPool
     ]);
-    const fills = shuffle(fillSources).slice(0, 11);
+    const visualFills = shuffle(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }));
+    const normalFills = shuffle(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }));
+    const fills = [charts.inputQuestion].concat(visualFills.slice(0, 2), normalFills.slice(0, 8));
+    while (fills.length < 11) fills.push(arithmeticPool[fills.length % arithmeticPool.length]);
     const judges = buildJudgeQuestions(grade, 10);
     const quick = buildQuickCalculations(grade, 12);
     let mixed = buildMixedExamQuestions(grade);
@@ -440,9 +500,9 @@
     };
     const items = [];
     let number = 1;
-    function addItem(sectionId, instruction, parts) {
+    function addItem(sectionId, instruction, parts, visual) {
       const normalized = parts.map(function (part) { return { label: part.label || '', points: part.points, question: part.question }; });
-      items.push({ number: number++, sectionId, sectionTitle: sections[sectionId].title, sectionPoints: sections[sectionId].points, instruction: instruction || '', points: normalized.reduce(function (sum, part) { return sum + part.points; }, 0), parts: normalized });
+      items.push({ number: number++, sectionId, sectionTitle: sections[sectionId].title, sectionPoints: sections[sectionId].points, instruction: instruction || '', visual: visual || null, points: normalized.reduce(function (sum, part) { return sum + part.points; }, 0), parts: normalized });
     }
     choices.forEach(function (question) { addItem('choice', '', [{ question, points: 1 }]); });
     const fillPoints = [2, 3, 2, 2, 3, 2, 2, 2, 3, 3, 5];
@@ -452,11 +512,14 @@
     addItem('calc', '直接写出得数。', quick.map(function (question, index) { return { question, points: 1, label: circled[index] }; }));
     addItem('calc', '计算下面各题，注意运算顺序，并在解析中写出过程。', mixed.map(function (question, index) { return { question, points: 3, label: circled[index] }; }));
     addItem('calc', '看图列式计算。', [{ question: diagram, points: 4 }]);
-    addItem('solve', '列式计算，写出答案。', [{ question: words[0], points: 2, label: '（1）' }, { question: words[1], points: 2, label: '（2）' }]);
-    addItem('solve', '认真读题，分步列式计算。', [{ question: words[2], points: 3, label: '（1）' }, { question: words[3], points: 3, label: '（2）' }]);
+    const priceProblem = buildPriceProblemParts();
+    addItem('solve', '文具店价格表如图，请根据表格列式计算。', priceProblem.parts, priceProblem.visual);
+    const groupProblem = buildGroupProblemParts();
+    addItem('solve', '认真读题，分步列式计算。', groupProblem.parts, groupProblem.visual);
     addItem('solve', '根据题意列式计算。', [{ question: words[4], points: 4 }]);
     addItem('solve', '先找出已知条件，再列式计算。', [{ question: words[5], points: 4 }]);
-    addItem('solve', '同一个情境包含三个问题，分别列式计算。', [{ question: words[6], points: 3, label: '（1）' }, { question: words[7], points: 3, label: '（2）' }, { question: words[8], points: 3, label: '（3）' }]);
+    const flowerProblem = buildFlowerProblemParts();
+    addItem('solve', '同一个情境包含三个问题，分别列式计算。', flowerProblem.parts, flowerProblem.visual);
     return items;
   }
 
@@ -543,7 +606,7 @@
     const single = item.parts.length === 1;
     $('#examQuestionPrompt').textContent = single ? item.parts[0].question.prompt : (item.instruction || '请完成下面的小题。');
     const visual = $('#examQuestionVisual');
-    const visualHtml = single ? renderVisual(item.parts[0].question.visual) : '';
+    const visualHtml = single ? renderVisual(item.parts[0].question.visual) : renderVisual(item.visual);
     visual.hidden = !visualHtml;
     visual.innerHTML = visualHtml;
     const area = $('#examAnswerArea');
@@ -623,7 +686,8 @@
         if (correct) earned += part.points;
         const detail = {
           itemNumber: item.number, sectionTitle: item.sectionTitle, label: part.label,
-          question: part.question, userAnswer: userAnswer, correct: correct,
+          question: part.question, visual: part.question.visual || item.visual || null,
+          userAnswer: userAnswer, correct: correct,
           points: part.points, earned: correct ? part.points : 0,
         };
         answerDetails.push(detail);
@@ -681,7 +745,7 @@
     } else {
       review.innerHTML = wrongItems.map(function (item, index) {
         const question = item.question;
-        const visualHtml = renderVisual(question.visual);
+        const visualHtml = renderVisual(item.visual || question.visual);
         const itemLabel = '第 ' + (item.itemNumber || index + 1) + ' 题' + (item.label ? ' ' + item.label : '');
         const pointsText = item.points ? ' · 扣 ' + item.points + ' 分' : '';
         return '<article class="exam-review-item"><header><span>' + escapeHtml(item.sectionTitle || '错题') + ' · ' + escapeHtml(itemLabel) + pointsText + '</span><span>你的答案：' + escapeHtml(item.userAnswer || '未作答') + '</span></header><p>' + escapeHtml(question.prompt) + '</p>' + (visualHtml ? '<div class="exam-review-visual">' + visualHtml + '</div>' : '') + '<div class="exam-review-answer"><b>正确答案：' + escapeHtml(String(question.answer)) + '</b><br>' + escapeHtml(question.explanation || '请重新读题，再检查每一步。') + '</div></article>';

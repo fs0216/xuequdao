@@ -60,7 +60,7 @@
       return {
         uiVersion: 2, sound: parsed.sound !== false, grade: grade, semester: semester, textbook: textbook,
         selectedUnit: migrate ? null : (parsed.selectedUnit || null), selectedStage: migrate ? null : (parsed.selectedStage || null), records: parsed.records || {}, tutorialDone: Boolean(parsed.tutorialDone),
-        mode: ['defense', 'rocket', 'bubble'].indexOf(parsed.mode) >= 0 ? parsed.mode : 'defense',
+        mode: ['defense', 'rocket', 'bubble', 'mole', 'bridge', 'memory'].indexOf(parsed.mode) >= 0 ? parsed.mode : 'defense',
       };
     } catch (e) { return defaultStore(); }
   }
@@ -187,8 +187,9 @@
     },
   };
   function renderModeTheme() {
+    var strip = $('#howStrip'); if (!strip) return;
     var theme = MODE_THEMES[store.mode] || MODE_THEMES.defense;
-    $('#howStrip').innerHTML = theme.steps.map(function (step, index) {
+    strip.innerHTML = theme.steps.map(function (step, index) {
       return '<article><span class="how-num">' + (index + 1) + '</span><div><b>' + step[0] + '</b><small>' + step[1] + '</small></div></article>';
     }).join('');
   }
@@ -204,8 +205,8 @@
       return '<option value="' + b.id + '"' + (b.id === store.textbook ? ' selected' : '') + '>' + b.label + '</option>';
     }).join('');
     $('#heroTextbookSelect').value = store.textbook;
-    var modeNames = { defense: '开始花园塔防', rocket: '开始极速火箭赛', bubble: '开始知识泡泡' };
-    var modeTitles = { defense: '花园塔防', rocket: '极速火箭赛', bubble: '知识泡泡' };
+    var modeNames = { defense: '开始花园塔防', rocket: '开始极速火箭赛', bubble: '开始知识泡泡', mole: '开始数学打地鼠', bridge: '开始智慧过河', memory: '开始算式翻牌赛' };
+    var modeTitles = { defense: '花园塔防', rocket: '极速火箭赛', bubble: '知识泡泡', mole: '数学打地鼠', bridge: '智慧过河', memory: '算式翻牌赛' };
     $$('.mode-card', $('#modeGrid')).forEach(function (card) {
       var active = card.dataset.mode === store.mode;
       card.classList.toggle('selected', active);
@@ -452,6 +453,15 @@
     var selection = window.MathDefenseAPI.getSelection();
     if (window.MathArcadeGames) window.MathArcadeGames.start('bubble', selection.unit, selection.stage, true);
   });
+  ['mole', 'bridge', 'memory'].forEach(function (kind) {
+    var id = '#guide' + kind.charAt(0).toUpperCase() + kind.slice(1) + 'Btn';
+    var button = $(id); if (!button) return;
+    button.addEventListener('click', function () {
+      closeHow();
+      var selection = window.MathDefenseAPI.getSelection();
+      if (window.MathArcadeGames) window.MathArcadeGames.start(kind, selection.unit, selection.stage, true);
+    });
+  });
   $('#battleHelpBtn').addEventListener('click', openHow);
 
   // ===== Seed bank =====
@@ -691,8 +701,7 @@
     var unit = units.find(function (u) { return u.id === selectedUnitId; });
     var stage = unit.stages.find(function (s) { return s.id === selectedStageId; });
     if (!stage) return;
-    if (store.mode === 'rocket' && window.MathArcadeGames) window.MathArcadeGames.start('rocket', unit, stage);
-    else if (store.mode === 'bubble' && window.MathArcadeGames) window.MathArcadeGames.start('bubble', unit, stage);
+    if (store.mode !== 'defense' && window.MathArcadeGames) window.MathArcadeGames.start(store.mode, unit, stage);
     else startBattle(unit, stage);
   }
   function startBattle(unit, stage, forceTutorial) {
@@ -1318,7 +1327,7 @@
     goLobby: function () {
       clearTimeout(questionTimer); clearTimeout(tipTimer); clearTimeout(tutorialTimer);
       if (game) game.active = false;
-      $('#battleView').hidden = true; $('#rocketView').hidden = true; $('#bubbleView').hidden = true;
+      $('#battleView').hidden = true; $$('.arcade-view').forEach(function (view) { view.hidden = true; });
       $('#lobbyView').hidden = false; $('#lobbyView').scrollIntoView({ block: 'start' });
       renderLobby(); window.scrollTo({ top: 0, behavior: 'auto' });
     },
