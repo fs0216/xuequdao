@@ -15,7 +15,7 @@ body { color: #17344d; }
 
 /* 章节练习首页 */
 .brand-copy small, .game-brand small { color: #54748c; font-size: 10px; }
-.eyebrow { color: #527189; font-size: 10px; }
+.eyebrow { color: #45677f; font-size: 11px; font-weight: 900; }
 .hero-kicker { font-size: 11px; }
 .hero-copy > p { color: #365b75; font-size: 13px; }
 .grade-picker button span { font-size: 11px; }
@@ -50,15 +50,15 @@ body { color: #17344d; }
 .exam-history-empty b { display: block; color: #315772; font-size: 14px; }
 .exam-history-empty p { margin: 5px 0 0; color: #55738a; font-size: 11px; }
 .exam-history-item { padding: 11px 12px; }
-.exam-history-info b { font-size: 12px; color: #214863; }
-.exam-history-info small { color: #55738a; font-size: 10px; }
+.exam-history-info b { font-size: 13px; color: #173f5c; }
+.exam-history-info small { color: #46677f; font-size: 11px; }
 .exam-history-score { font-size: 20px; }
 .exam-history-score small { font-size: 9px; }
 .exam-history-view { padding: 8px 11px; font-size: 10px; color: #256b9d; }
-.exam-entry-main p { color: rgba(255,255,255,.92); font-size: 12px; }
+.exam-entry-main p { color: rgba(255,255,255,.96); font-size: 13px; }
 .exam-entry-main h3 { font-size: 20px; }
-.exam-entry-tags span { font-size: 9px; }
-.exam-latest small, .exam-latest span { font-size: 9px; }
+.exam-entry-tags span { font-size: 10px; }
+.exam-latest small, .exam-latest span { font-size: 10px; }
 .exam-entry-main .eyebrow { color: #d6f1ff; }
 
 /* 弹窗、考试设置与题目 */
@@ -67,8 +67,8 @@ body { color: #17344d; }
 .exam-config-grid { display: grid; grid-template-columns: 1.2fr .9fr; gap: 8px; }
 .exam-scope-strip { color: #45677f; font-size: 11px; }
 .exam-scope-strip b { font-size: 12px; }
-.exam-scope-select span { color: #3f6079; font-size: 11px; }
-.exam-scope-select select { color: #173c58; font-size: 12px; font-weight: 800; }
+.exam-scope-select span { color: #365a74; font-size: 12px; font-weight: 800; }
+.exam-scope-select select { color: #123651; font-size: 13px; font-weight: 900; }
 .exam-rule-grid b { font-size: 18px; }
 .exam-rule-grid span { color: #4e6d84; font-size: 10px; }
 .exam-paper-top .eyebrow { font-size: 10px; }
@@ -103,35 +103,40 @@ body { color: #17344d; }
 .result-actions button { font-size: 12px; }
 
 /* 数学保卫战与玩法卡片 */
-.subject-tab b { font-size: 12px; }
+.subject-tab b { font-size: 13px; }
 .subject-tab em { color: #627f94; font-size: 8px; }
 .math-tab b { font-size: 13px; }
 .math-tab small { color: #5d7d94; font-size: 9px; }
 .context-help-btn { font-size: 11px; }
 .defense-top-copy > p { color: #4c6b82; font-size: 12px; }
 .defense-top-points span { font-size: 10px; }
-.defense-scope-head small, .launch-step-title small { font-size: 9px; }
+.defense-scope-head small { font-size: 10px; }
+.launch-step-title small { font-size: 11px; }
+.launch-step-title { gap: 10px; margin-bottom: 7px; }
+.launch-step-title .step-number { width: 36px; height: 36px; flex-basis: 36px; border-radius: 12px; font-size: 14px; }
+.launch-step-title small { color: #fff0a4; letter-spacing: .08em; }
 .defense-scope-head b { font-size: 13px; }
 .hero-scope-picker label > span { font-size: 9px; color: #4f6e85; }
 .hero-scope-picker select { color: #173c59; font-size: 12px; }
-.section-title h2 { font-size: 27px; }
-.section-title p, .section-title .eyebrow { color: #4e6e85; font-size: 11px; }
-.unit-battle-card small { font-size: 9px; }
-.unit-battle-card h3 { font-size: 16px; }
-.unit-battle-card p { color: #4e6d84; font-size: 10px; }
-.unit-card-foot span { font-size: 9px; color: #56748a; }
-.unit-card-foot b { font-size: 10px; }
+.section-title h2 { font-size: 28px; }
+.section-title p, .section-title .eyebrow { color: #3f6079; font-size: 12px; }
+.unit-battle-card small { font-size: 10px; }
+.unit-battle-card h3 { font-size: 17px; }
+.unit-battle-card p { color: #3f6079; font-size: 11px; }
+.unit-card-foot span { font-size: 10px; color: #46677f; }
+.unit-card-foot b { font-size: 11px; }
 .launch-info .eyebrow { font-size: 9px; }
-.launch-info h2 { font-size: 18px; }
-.launch-info p { color: #c4dae8; font-size: 10px; }
+.launch-info h2 { font-size: 24px; }
+.launch-info p { color: #d9e9f3; font-size: 11px; }
 .launch-select > span { font-size: 10px; }
 .launch-select select { font-size: 11px; }
-.mode-title > p { color: #4f6e85; font-size: 11px; }
-.mode-card small { font-size: 9px; }
-.mode-card h3 { font-size: 16px; }
-.mode-card p { color: #4e6d84; font-size: 10px; }
-.mode-card-steps li { color: #3f6079; font-size: 10px; }
-.mode-card > b { font-size: 10px; }
+.mode-title h2 { font-size: 24px; }
+.mode-title > p { color: #3f6079; font-size: 12px; }
+.mode-card small { font-size: 10px; }
+.mode-card h3 { font-size: 18px; }
+.mode-card p { color: #3f6079; font-size: 11px; }
+.mode-card-steps li { color: #31546e; font-size: 11px; }
+.mode-card > b { font-size: 11px; }
 .mode-action-info small { font-size: 9px; }
 .mode-action-info b { font-size: 14px; }
 .launch-btn { font-size: 12px; }
@@ -145,7 +150,7 @@ body { color: #17344d; }
 .how-mode > p { color: #4d6c83; font-size: 11px; }
 .how-mode li { color: #4c6c83; font-size: 10px; }
 .how-guide-btn { font-size: 10px; }
-.arcade-question-panel .question-text { font-size: 16px; }
+.arcade-question-panel .question-text { font-size: 17px; }
 .game-feedback b { font-size: 12px; }
 .game-feedback p { color: #405f77; font-size: 10px; }
 .arcade-result-card > p { color: #4c6c83; font-size: 12px; }
@@ -160,5 +165,6 @@ body { color: #17344d; }
   .question-prompt, .exam-question-prompt { font-size: 20px; }
   .choice-btn { font-size: 15px; }
   .exam-part-card > p { font-size: 14px; }
-  .mode-card-steps li { font-size: 9px; }
+  .launch-info h2, .mode-title h2 { font-size: 20px; }
+  .mode-card-steps li { font-size: 10px; }
 }

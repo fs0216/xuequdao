@@ -1589,6 +1589,13 @@
 
   // 可选离线缓存；在 file:// 或旧浏览器中静默跳过。
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' }).then((registration) => registration.update()).catch(() => {});
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (sessionStorage.getItem('math-adventure-sw-v20')) return;
+      sessionStorage.setItem('math-adventure-sw-v20', '1');
+      location.reload();
+    });
   }
 })();
