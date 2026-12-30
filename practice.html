@@ -9,8 +9,8 @@
   <script>if (new URLSearchParams(location.search).has('embedded')) document.documentElement.classList.add('embedded');</script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.css?v=21">
-  <link rel="stylesheet" href="css/readability.css?v=21">
+  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/readability.css?v=22">
 </head>
 <body>
   <div id="app">
@@ -129,9 +129,10 @@
               <div><b>错题收藏夹</b><small id="mistakeMiniText">还没有错题，继续保持！</small></div>
               <button id="openMistakesBtn2">去看看</button>
             </section>
-            <section class="exam-home-history" aria-labelledby="examHomeHistoryTitle">
+            <section class="exam-home-history" id="examRecordsEntry" role="button" tabindex="0" aria-labelledby="examHomeHistoryTitle">
               <div class="exam-home-history-head"><div><span class="eyebrow">EXAM RECORDS</span><h3 id="examHomeHistoryTitle">考试记录</h3></div><span id="examHomeHistoryCount">共 0 次</span></div>
               <div class="exam-home-history-list" id="examHomeHistory"></div>
+              <div class="exam-records-open-hint"><span>点击查看全部考试记录</span><b>→</b></div>
             </section>
           </aside>
         </div>
@@ -246,6 +247,34 @@
       </main>
     </section>
 
+    <!-- 考试记录详情页 -->
+    <section class="exam-record-detail-view" id="examRecordDetailView" hidden>
+      <header class="game-header exam-detail-header">
+        <button class="back-btn" id="examRecordDetailBackBtn"><span>←</span><b>返回考试记录</b></button>
+        <div class="game-title"><span>📋</span><div><small>EXAM RECORD DETAIL</small><h1>考试记录详情</h1></div></div>
+        <div class="exam-detail-header-score"><b id="examDetailHeaderScore">0</b><small>分</small></div>
+      </header>
+      <main class="exam-record-detail-main">
+        <section class="exam-record-summary-card">
+          <div class="exam-record-summary-main">
+            <span class="exam-record-summary-icon" id="examDetailIcon">📚</span>
+            <div><span class="eyebrow">THIS EXAM</span><h2 id="examDetailTitle">整册综合考试</h2><p id="examDetailSubtitle"></p></div>
+          </div>
+          <div class="exam-detail-summary-grid">
+            <div><span>最终得分</span><b id="examDetailScore">0</b><small>分</small></div>
+            <div><span>答对题目</span><b id="examDetailCorrect">0 / 0</b><small>道</small></div>
+            <div><span>考试用时</span><b id="examDetailUsed">00:00</b><small>分钟</small></div>
+            <div><span>考试时间</span><b id="examDetailDate">--</b><small>本地记录</small></div>
+          </div>
+          <div class="exam-record-summary-actions"><button class="secondary-btn" id="examDetailBackListBtn">返回记录列表</button><button class="primary-btn" id="examDetailRetryBtn">再考一次 →</button></div>
+        </section>
+        <section class="exam-record-answers-card">
+          <div class="exam-record-answers-head"><div><span class="eyebrow">FULL ANSWERS</span><h2>本次考试全部答题信息</h2></div><span id="examDetailAnswerSummary"></span></div>
+          <div class="exam-record-detail-answers" id="examRecordDetailAnswers"></div>
+        </section>
+      </main>
+    </section>
+
     <!-- 考试结果与错题解析 -->
     <div class="exam-result-overlay" id="examResultOverlay" hidden>
       <div class="result-card exam-result-card">
@@ -287,6 +316,21 @@
     </div>
   </div>
 
+  <!-- 全部考试记录弹窗 -->
+  <div class="modal-layer" id="examRecordsModal" role="dialog" aria-modal="true" aria-labelledby="examRecordsModalTitle">
+    <div class="modal-card exam-records-modal">
+      <button class="modal-close" data-records-close aria-label="关闭">×</button>
+      <div class="modal-heading"><span class="modal-icon blue">📋</span><div><span class="eyebrow">ALL EXAM RECORDS</span><h2 id="examRecordsModalTitle">全部考试记录</h2><p>可按年级、学期和教材版本筛选，点击任意记录进入详情页。</p></div></div>
+      <div class="exam-record-filters">
+        <label><span>年级</span><select id="recordGradeFilter" aria-label="按年级筛选"><option value="all">全部年级</option><option value="1">一年级</option><option value="2">二年级</option><option value="3">三年级</option><option value="4">四年级</option><option value="5">五年级</option><option value="6">六年级</option></select></label>
+        <label><span>学期</span><select id="recordSemesterFilter" aria-label="按学期筛选"><option value="all">全部学期</option><option value="1">上学期</option><option value="2">下学期</option></select></label>
+        <label><span>版本</span><select id="recordTextbookFilter" aria-label="按教材版本筛选"><option value="all">全部版本</option></select></label>
+      </div>
+      <div class="exam-records-filter-summary"><span id="examRecordsFilterCount">共 0 条记录</span><button id="resetRecordFiltersBtn">重置筛选</button></div>
+      <div class="exam-records-filtered-list" id="examRecordsFilteredList"></div>
+    </div>
+  </div>
+
   <!-- 错题本 -->
   <div class="modal-layer" id="mistakesModal" role="dialog" aria-modal="true" aria-labelledby="mistakeModalTitle">
     <div class="modal-card mistakes-card">
@@ -316,10 +360,10 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
   <a class="back-defense-mobile" href="index.html?subject=math" title="返回数学游戏"><span>⚔</span><b>返回数学游戏</b></a>
 
-  <script src="js/curriculum.js?v=21"></script>
-  <script src="js/generators.js?v=21"></script>
-  <script src="js/visuals.js?v=21"></script>
-  <script src="js/app.js?v=21"></script>
-  <script src="js/autoupdate.js?v=21"></script>
+  <script src="js/curriculum.js?v=22"></script>
+  <script src="js/generators.js?v=22"></script>
+  <script src="js/visuals.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
+  <script src="js/autoupdate.js?v=22"></script>
 </body>
 </html>

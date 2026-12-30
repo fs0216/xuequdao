@@ -63,6 +63,26 @@ body { color: #17344d; }
 .exam-entry-tags span { font-size: 10px; }
 .exam-latest small, .exam-latest span { font-size: 10px; }
 .exam-entry-main .eyebrow { color: #d6f1ff; }
+.exam-record-preview .exam-history-info small { color: #4e6d84; font-size: 10px; }
+.exam-record-preview .exam-history-info b { font-size: 12px; }
+.exam-record-preview .exam-history-info em { color: #4c6d84; font-size: 10px; }
+.exam-records-open-hint { font-size: 11px; }
+.exam-record-filters label > span { color: #385d77; font-size: 11px; }
+.exam-record-filters select { color: #143a56; font-size: 12px; font-weight: 900; }
+.exam-records-filter-summary { color: #486a82; font-size: 10px; }
+.exam-records-filter-summary button { font-size: 10px; }
+.exam-record-list-item .exam-history-info b { font-size: 13px; }
+.exam-record-list-item .exam-history-info small, .exam-record-list-item .exam-history-info em { color: #486980; font-size: 10px; }
+.exam-record-view-label { font-size: 10px; }
+.exam-record-summary-main h2 { font-size: 24px; }
+.exam-record-summary-main p { color: #4b6b82; font-size: 11px; }
+.exam-detail-summary-grid span { color: #486980; font-size: 10px; }
+.exam-record-answers-head h2 { font-size: 22px; }
+.exam-record-answers-head > span { font-size: 10px; }
+.exam-detail-section-title { font-size: 14px; }
+.exam-detail-answer-item header { font-size: 10px; }
+.exam-detail-answer-item > p { font-size: 14px; }
+.exam-detail-answer-line, .exam-detail-explanation { color: #3e6079; font-size: 11px; }
 
 /* 弹窗、考试设置与题目 */
 .modal-heading h2 { font-size: 24px; }

@@ -195,23 +195,146 @@
     renderExamHistoryList();
   }
 
+  function examDifficultyLabel(level) {
+    return level === 'standard' ? '标准卷' : level === 'advanced' ? '提高卷' : '挑战卷';
+  }
+
+  function examRecordMeta(record) {
+    const gradeMeta = GRADE_META[record.grade] || GRADE_META[1];
+    const book = TEXTBOOKS.find(function (item) { return item.id === record.textbook; }) || TEXTBOOKS[0];
+    return {
+      gradeLabel: gradeMeta.label,
+      semesterLabel: Number(record.semester) === 2 ? '下册' : '上册',
+      textbookLabel: record.textbookLabel || book.label,
+      difficultyLabel: examDifficultyLabel(record.difficulty),
+    };
+  }
+
   function renderExamHistoryList() {
     const history = store.examHistory || [];
     $('#examHomeHistoryCount').textContent = '共 ' + history.length + ' 次';
     const list = $('#examHomeHistory');
     if (!history.length) {
-      list.innerHTML = '<div class="exam-history-empty"><span>📝</span><b>还没有考试记录</b><p>完成第一次考试后，分数、用时和错题解析会直接显示在这里。</p></div>';
+      list.innerHTML = '<div class="exam-history-empty"><span>📝</span><b>还没有考试记录</b><p>完成第一次考试后，点击这里可以查看全部记录和详情。</p></div>';
       return;
     }
-    list.innerHTML = history.map(function (record) {
-      const difficulty = record.difficulty === 'standard' ? '标准卷' : record.difficulty === 'advanced' ? '提高卷' : '挑战卷';
-      return '<article class="exam-history-item">' +
+    const latest = history[0];
+    const meta = examRecordMeta(latest);
+    list.innerHTML = '<div class="exam-record-preview">' +
+      '<span class="exam-history-icon">' + (latest.scope === 'whole' ? '📚' : escapeHtml(latest.chapterIcon || '📝')) + '</span>' +
+      '<div class="exam-history-info"><small>最近一次</small><b>' + escapeHtml(latest.title) + '</b><em>' + formatExamDate(latest.createdAt) + ' · ' + meta.difficultyLabel + ' · 用时 ' + formatExamClock(latest.usedSeconds) + '</em></div>' +
+      '<div class="exam-history-score">' + latest.score + '<small>分</small></div>' +
+    '</div>';
+  }
+
+  function renderFilteredExamRecords() {
+    const grade = $('#recordGradeFilter').value;
+    const semester = $('#recordSemesterFilter').value;
+    const textbook = $('#recordTextbookFilter').value;
+    const records = (store.examHistory || []).filter(function (record) {
+      if (grade !== 'all' && String(record.grade) !== grade) return false;
+      if (semester !== 'all' && String(record.semester) !== semester) return false;
+      if (textbook !== 'all' && String(record.textbook) !== textbook) return false;
+      return true;
+    });
+    $('#examRecordsFilterCount').textContent = '共 ' + records.length + ' 条记录';
+    const list = $('#examRecordsFilteredList');
+    if (!records.length) {
+      list.innerHTML = '<div class="exam-records-empty"><span>🔎</span><b>没有符合条件的考试记录</b><p>调整年级、学期或教材版本后再查看。</p></div>';
+      return;
+    }
+    list.innerHTML = records.map(function (record) {
+      const meta = examRecordMeta(record);
+      return '<button class="exam-record-list-item" data-exam-record="' + escapeHtml(record.id) + '">' +
         '<span class="exam-history-icon">' + (record.scope === 'whole' ? '📚' : escapeHtml(record.chapterIcon || '📝')) + '</span>' +
-        '<div class="exam-history-info"><b>' + escapeHtml(record.title) + '</b><small>' + formatExamDate(record.createdAt) + ' · ' + difficulty + ' · 用时 ' + formatExamClock(record.usedSeconds) + ' · 答对 ' + record.correct + '/' + record.total + '</small></div>' +
-        '<div class="exam-history-score">' + record.score + '<small>分</small></div>' +
-        '<button class="exam-history-view" data-exam-record="' + escapeHtml(record.id) + '">查看解析</button>' +
-      '</article>';
+        '<div class="exam-history-info"><b>' + escapeHtml(record.title) + '</b><small>' + meta.gradeLabel + ' · ' + meta.semesterLabel + ' · ' + meta.textbookLabel + ' · ' + meta.difficultyLabel + '</small><em>' + formatExamDate(record.createdAt) + ' · 用时 ' + formatExamClock(record.usedSeconds) + ' · 答对 ' + record.correct + '/' + record.total + '</em></div>' +
+        '<span class="exam-history-score">' + record.score + '<small>分</small></span>' +
+        '<span class="exam-record-view-label">查看详情 →</span>' +
+      '</button>';
     }).join('');
+  }
+
+  function openExamRecordsModal() {
+    const textbookSelect = $('#recordTextbookFilter');
+    const previous = textbookSelect.value || 'all';
+    textbookSelect.innerHTML = '<option value="all">全部版本</option>' + TEXTBOOKS.map(function (book) { return '<option value="' + book.id + '">' + book.label + '</option>'; }).join('');
+    textbookSelect.value = Array.from(textbookSelect.options).some(function (option) { return option.value === previous; }) ? previous : 'all';
+    $('#examRecordDetailView').hidden = true;
+    $('#homeView').hidden = false;
+    renderFilteredExamRecords();
+    $('body').style.overflow = 'hidden';
+    $('#examRecordsModal').classList.add('visible');
+  }
+
+  function closeExamRecordsModal() {
+    $('#examRecordsModal').classList.remove('visible');
+    if (!$$('.modal-layer.visible').length) $('body').style.overflow = '';
+  }
+
+  function openExamRecordDetail(record) {
+    if (!record) return;
+    closeExamRecordsModal();
+    const meta = examRecordMeta(record);
+    const answers = Array.isArray(record.answers) ? record.answers : [];
+    $('#homeView').hidden = true;
+    $('#gameView').hidden = true;
+    $('#examView').hidden = true;
+    $('#examResultOverlay').hidden = true;
+    $('#examRecordDetailView').hidden = false;
+    $('#examDetailHeaderScore').textContent = record.score;
+    $('#examDetailIcon').textContent = record.scope === 'whole' ? '📚' : (record.chapterIcon || '📝');
+    $('#examDetailTitle').textContent = record.title;
+    $('#examDetailSubtitle').textContent = meta.gradeLabel + ' · ' + meta.semesterLabel + ' · ' + meta.textbookLabel + ' · ' + meta.difficultyLabel;
+    $('#examDetailScore').textContent = record.score;
+    $('#examDetailCorrect').textContent = record.correct + ' / ' + record.total;
+    $('#examDetailUsed').textContent = formatExamClock(record.usedSeconds);
+    $('#examDetailDate').textContent = formatExamDate(record.createdAt);
+    $('#examDetailAnswerSummary').textContent = '共 ' + answers.length + ' 个小问 · 答对 ' + answers.filter(function (item) { return item.correct; }).length + ' · 答错 ' + answers.filter(function (item) { return !item.correct; }).length;
+    let lastSection = '';
+    const chunks = [];
+    answers.forEach(function (item, index) {
+      const sectionTitle = item.sectionTitle || '考试答题';
+      if (sectionTitle !== lastSection) {
+        chunks.push('<h3 class="exam-detail-section-title">' + escapeHtml(sectionTitle) + '</h3>');
+        lastSection = sectionTitle;
+      }
+      const question = item.question || {};
+      const visualHtml = renderVisual(item.visual || question.visual);
+      const itemNumber = item.itemNumber || index + 1;
+      const label = item.label ? ' ' + item.label : '';
+      const pointText = item.points ? ' · 得分 ' + (item.correct ? item.points : 0) + ' / ' + item.points : '';
+      chunks.push('<article class="exam-detail-answer-item ' + (item.correct ? 'correct' : 'wrong') + '">' +
+        '<header><span>第 ' + itemNumber + ' 题' + escapeHtml(label) + pointText + '</span><b>' + (item.correct ? '✓ 答对' : '✕ 答错') + '</b></header>' +
+        '<p>' + escapeHtml(question.prompt || '') + '</p>' +
+        (visualHtml ? '<div class="exam-detail-answer-visual">' + visualHtml + '</div>' : '') +
+        '<div class="exam-detail-answer-line"><span>你的答案：' + escapeHtml(item.userAnswer || '未作答') + '</span><span>正确答案：' + escapeHtml(String(question.answer ?? '--')) + '</span></div>' +
+        '<div class="exam-detail-explanation">' + escapeHtml(question.explanation || '暂无解析') + '</div>' +
+      '</article>');
+    });
+    $('#examRecordDetailAnswers').innerHTML = chunks.join('') || '<div class="exam-records-empty"><span>📝</span><b>这条记录没有答题明细</b><p>旧版本考试记录仅保留总分和基本信息。</p></div>';
+    lastExamRecord = record;
+    lastExamConfig = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook, difficulty: record.difficulty || 'challenge' };
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    playClick();
+  }
+
+  function backToExamRecords() {
+    $('#examRecordDetailView').hidden = true;
+    $('#homeView').hidden = false;
+    renderHome();
+    openExamRecordsModal();
+  }
+
+  function retryRecord(record) {
+    if (!record) return;
+    const config = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook, difficulty: record.difficulty || 'challenge' };
+    $('#examRecordDetailView').hidden = true;
+    if (config.grade) store.settings.grade = config.grade;
+    if (config.semester) store.settings.semester = config.semester;
+    if (config.textbook) store.settings.textbook = config.textbook;
+    saveStore();
+    renderHome();
+    startExam(config.scope, config.chapterId, config.difficulty);
   }
 
   function openExamSetup() {
@@ -1494,11 +1617,28 @@
     if (value === 'whole') startExam('whole', '', difficulty);
     else startExam('chapter', value, difficulty);
   });
-  $('#examHomeHistory').addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-exam-record]'); if (!btn) return;
-    const record = (store.examHistory || []).find((item) => item.id === btn.dataset.examRecord); if (!record) return;
-    showExamResultRecord(record);
+  $('#examRecordsEntry').addEventListener('click', openExamRecordsModal);
+  $('#examRecordsEntry').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openExamRecordsModal(); }
   });
+  $$('[data-records-close]').forEach((btn) => btn.addEventListener('click', closeExamRecordsModal));
+  ['#recordGradeFilter', '#recordSemesterFilter', '#recordTextbookFilter'].forEach((selector) => {
+    $(selector).addEventListener('change', renderFilteredExamRecords);
+  });
+  $('#resetRecordFiltersBtn').addEventListener('click', () => {
+    $('#recordGradeFilter').value = 'all';
+    $('#recordSemesterFilter').value = 'all';
+    $('#recordTextbookFilter').value = 'all';
+    renderFilteredExamRecords();
+  });
+  $('#examRecordsFilteredList').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-exam-record]'); if (!btn) return;
+    const record = (store.examHistory || []).find((item) => item.id === btn.dataset.examRecord);
+    if (record) openExamRecordDetail(record);
+  });
+  $('#examRecordDetailBackBtn').addEventListener('click', backToExamRecords);
+  $('#examDetailBackListBtn').addEventListener('click', backToExamRecords);
+  $('#examDetailRetryBtn').addEventListener('click', () => { if (lastExamRecord) retryRecord(lastExamRecord); });
   $('#examExitBtn').addEventListener('click', () => {
     if (!exam) { leaveExam(); return; }
     const hasAnswer = exam.answers.some((values) => values.some(examPartAnswered));

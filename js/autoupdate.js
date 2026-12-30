@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '2026.12.30.21';
+  var VERSION = '2026.12.30.22';
   var registration = null;
   var checking = false;
   var reloading = false;
@@ -47,7 +47,7 @@
     if (!location.protocol.startsWith('http')) return;
     if ('serviceWorker' in navigator) {
       try {
-        registration = await navigator.serviceWorker.register('sw.js?v=21', { updateViaCache: 'none' });
+        registration = await navigator.serviceWorker.register('sw.js?v=22', { updateViaCache: 'none' });
         registration.update();
         if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
       } catch (_) { /* 自动更新失败不影响正常使用 */ }
