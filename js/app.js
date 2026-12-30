@@ -9,7 +9,7 @@
   const COLORS = ['#4b9fe0', '#ff8b61', '#54bda0', '#8a78e6', '#ef7394', '#e9a637', '#39a9c5', '#7aae4e'];
   const CHOICE_KEYS = ['A', 'B', 'C', 'D'];
   const CHAPTER_QUESTION_COUNT = 20;
-  const EXAM_QUESTION_COUNT = 20;
+  const EXAM_ITEM_COUNT = 38;
   const EXAM_DURATION_SECONDS = 60 * 60;
 
   const defaultStore = () => ({
@@ -246,37 +246,248 @@
     return { ...chapter, cfg };
   }
 
-  function buildExamQuestions(scope, chapters, selectedChapter) {
-    const targets = scope === 'whole' ? chapters : [selectedChapter].filter(Boolean);
-    const pool = [];
-    targets.forEach((chapter) => {
-      const safeChapter = examChapterFor(chapter);
-      try {
-        const generated = generateQuestions(safeChapter, scope === 'whole' ? 14 : 70).filter((question) => question && question.kind !== 'interactive');
-        pool.push(...generated);
-      } catch (_) { /* ignore one unavailable generator and use the rest */ }
-    });
-    const unique = [];
+  function examQuestionKey(question) {
+    return question.prompt + '|' + question.answer + '|' + JSON.stringify(question.options || null);
+  }
+
+  function uniqueExamPool(questions) {
     const seen = new Set();
-    shuffle(pool).forEach((question) => {
-      const key = `${question.prompt}|${question.answer}|${JSON.stringify(question.options || null)}`;
-      if (!seen.has(key)) { seen.add(key); unique.push(question); }
+    return questions.filter(function (question) {
+      if (!question || question.kind === 'interactive') return false;
+      const key = examQuestionKey(question);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
-    if (!unique.length) return [];
-    const questions = unique.slice(0, EXAM_QUESTION_COUNT);
-    while (questions.length < EXAM_QUESTION_COUNT) {
-      const source = unique[questions.length % unique.length];
-      questions.push({ ...source, id: `${source.id}-exam-repeat-${questions.length}` });
+  }
+
+  function collectExamPool(chapters, perChapter) {
+    const pool = [];
+    chapters.forEach(function (chapter) {
+      try { pool.push(...generateQuestions(examChapterFor(chapter), perChapter)); } catch (_) { /* skip */ }
+    });
+    return uniqueExamPool(pool);
+  }
+
+  function examNumber(value) {
+    const rounded = Math.round(Number(value) * 10000) / 10000;
+    return String(Number.isFinite(rounded) ? rounded : value);
+  }
+
+  function makeExamInput(prompt, answer, explanation, visual) {
+    return { id: 'exam-calc-' + Math.random().toString(36).slice(2, 8), prompt, kind: 'input', answer: examNumber(answer), explanation, visual: visual || null };
+  }
+
+  function buildQuickCalculations(grade, count) {
+    const out = [];
+    for (let index = 0; index < (count || 12); index += 1) {
+      let a; let b; let answer; let prompt; let explanation;
+      if (grade <= 1) {
+        a = 2 + Math.floor(Math.random() * 8); b = 1 + Math.floor(Math.random() * 8);
+        if (index % 2 === 0) { answer = a + b; prompt = a + ' + ' + b + ' = （　）'; explanation = a + ' + ' + b + ' = ' + answer + '。'; }
+        else { if (b > a) { const t = a; a = b; b = t; } answer = a - b; prompt = a + ' − ' + b + ' = （　）'; explanation = a + ' − ' + b + ' = ' + answer + '。'; }
+      } else if (grade === 2) {
+        const mode = index % 4;
+        if (mode === 0) { a = 2 + Math.floor(Math.random() * 8); b = 2 + Math.floor(Math.random() * 8); answer = a * b; prompt = a + ' × ' + b + ' = （　）'; explanation = '根据乘法口诀，结果是 ' + answer + '。'; }
+        else if (mode === 1) { b = 2 + Math.floor(Math.random() * 8); answer = 2 + Math.floor(Math.random() * 8); a = b * answer; prompt = a + ' ÷ ' + b + ' = （　）'; explanation = b + ' × ' + answer + ' = ' + a + '，所以商是 ' + answer + '。'; }
+        else if (mode === 2) { a = 20 + Math.floor(Math.random() * 50); b = 2 + Math.floor(Math.random() * 25); answer = a + b; prompt = a + ' + ' + b + ' = （　）'; explanation = a + ' + ' + b + ' = ' + answer + '。'; }
+        else { a = 55 + Math.floor(Math.random() * 40); b = 2 + Math.floor(Math.random() * 20); answer = a - b; prompt = a + ' − ' + b + ' = （　）'; explanation = a + ' − ' + b + ' = ' + answer + '。'; }
+      } else if (grade <= 4) {
+        const mode = index % 4;
+        if (mode === 0) { a = 100 + Math.floor(Math.random() * 700); b = 20 + Math.floor(Math.random() * 180); answer = a + b; prompt = a + ' + ' + b + ' = （　）'; explanation = a + ' + ' + b + ' = ' + answer + '。'; }
+        else if (mode === 1) { a = 220 + Math.floor(Math.random() * 650); b = 20 + Math.floor(Math.random() * 180); answer = a - b; prompt = a + ' − ' + b + ' = （　）'; explanation = a + ' − ' + b + ' = ' + answer + '。'; }
+        else if (mode === 2) { a = 12 + Math.floor(Math.random() * 70); b = 2 + Math.floor(Math.random() * 8); answer = a * b; prompt = a + ' × ' + b + ' = （　）'; explanation = a + ' × ' + b + ' = ' + answer + '。'; }
+        else { b = 2 + Math.floor(Math.random() * 8); answer = 11 + Math.floor(Math.random() * 35); a = b * answer; prompt = a + ' ÷ ' + b + ' = （　）'; explanation = b + ' × ' + answer + ' = ' + a + '，所以商是 ' + answer + '。'; }
+      } else {
+        const x = (12 + Math.floor(Math.random() * 70)) / 10; const y = (2 + Math.floor(Math.random() * 60)) / 10;
+        const mode = index % 3;
+        if (mode === 0) { answer = Number((x + y).toFixed(2)); prompt = x.toFixed(1) + ' + ' + y.toFixed(1) + ' = （　）'; explanation = '小数点对齐后相加，结果是 ' + answer + '。'; }
+        else if (mode === 1) { const high = Math.max(x, y); const low = Math.min(x, y); answer = Number((high - low).toFixed(2)); prompt = high.toFixed(1) + ' − ' + low.toFixed(1) + ' = （　）'; explanation = '小数点对齐后相减，结果是 ' + answer + '。'; }
+        else { const whole = 2 + Math.floor(Math.random() * 8); answer = Number((x * whole).toFixed(2)); prompt = x.toFixed(1) + ' × ' + whole + ' = （　）'; explanation = x.toFixed(1) + ' × ' + whole + ' = ' + answer + '。'; }
+      }
+      out.push(makeExamInput(prompt, answer, explanation));
     }
-    return shuffle(questions);
+    return out;
+  }
+
+  function convertExamChoice(question) {
+    const answer = String(question.answer);
+    const numeric = Number(answer);
+    if (!Number.isFinite(numeric) || answer.trim() === '') return null;
+    const step = Number.isInteger(numeric) ? 1 : 0.1;
+    const options = [answer];
+    [1, -1, 2, -2, 3, 5, 10, -10].forEach(function (offset) {
+      if (options.length >= 4) return;
+      const candidate = Number((numeric + offset * step).toFixed(4));
+      if (candidate < 0 && numeric >= 0) return;
+      const label = examNumber(candidate);
+      if (options.indexOf(label) === -1) options.push(label);
+    });
+    return Object.assign({}, question, { kind: 'choice', options: shuffle(options), answer: answer });
+  }
+
+  function buildJudgeQuestions(grade, count) {
+    const concepts = [
+      { min: 1, text: '被除数 ÷ 除数 = 商。', truth: true, explain: '除号前面的数是被除数，除号后面的数是除数，结果是商。' },
+      { min: 1, text: '把 12 平均分成 3 份，每份是 4。', truth: true, explain: '12 ÷ 3 = 4，每份同样多，都是 4。' },
+      { min: 1, text: '0 不能作除数。', truth: true, explain: '任何数除以 0 都没有意义，所以 0 不能作除数。' },
+      { min: 1, text: '8 ÷ 2 读作 8 除 2。', truth: false, explain: '8 ÷ 2 应读作“8 除以 2”，不是“8 除 2”。' },
+      { min: 2, text: '“六六三十六”这句口诀只能写出一道乘法算式。', truth: true, explain: '两个乘数相同，交换位置后仍是 6 × 6 = 36。' },
+      { min: 2, text: '求几个相同加数的和，用乘法计算比较简便。', truth: true, explain: '几个相同加数相加，可以写成“相同加数 × 个数”。' },
+      { min: 4, text: '正方形有四条边，四个角都是直角。', truth: true, explain: '正方形四条边相等，四个角都是直角。' },
+      { min: 5, text: '所有的偶数都是合数。', truth: false, explain: '2 是偶数，但 2 只有两个因数，是质数。' },
+      { min: 6, text: '圆的周长是直径的 π 倍。', truth: true, explain: '圆的周长 C = πd，所以周长是直径的 π 倍。' }
+    ].filter(function (item) { return grade >= item.min; });
+    const result = shuffle(concepts).slice(0, Math.min(5, concepts.length)).map(function (item) {
+      return { id: 'exam-judge-' + Math.random().toString(36).slice(2, 8), prompt: '判断对错：' + item.text, kind: 'judge', options: ['正确', '错误'], answer: item.truth ? '正确' : '错误', explanation: item.explain };
+    });
+    const seen = new Set(result.map(function (item) { return item.prompt; }));
+    let guard = 0;
+    while (result.length < (count || 10) && guard < 120) {
+      guard += 1;
+      let a; let b; let actual; let symbol; let expression;
+      if (grade <= 1) {
+        a = 2 + Math.floor(Math.random() * 8); b = 1 + Math.floor(Math.random() * 8);
+        if (guard % 2) { actual = a + b; symbol = '+'; expression = a + ' ' + symbol + ' ' + b; }
+        else { if (b > a) { const t = a; a = b; b = t; } actual = a - b; symbol = '−'; expression = a + ' ' + symbol + ' ' + b; }
+      } else if (grade === 2) {
+        if (guard % 3 === 0) { a = 2 + Math.floor(Math.random() * 8); b = 2 + Math.floor(Math.random() * 8); actual = a * b; symbol = '×'; expression = a + ' × ' + b; }
+        else if (guard % 3 === 1) { b = 2 + Math.floor(Math.random() * 8); actual = 2 + Math.floor(Math.random() * 8); a = b * actual; symbol = '÷'; expression = a + ' ÷ ' + b; }
+        else { a = 20 + Math.floor(Math.random() * 60); b = 2 + Math.floor(Math.random() * 20); actual = a + b; symbol = '+'; expression = a + ' + ' + b; }
+      } else {
+        a = 20 + Math.floor(Math.random() * 80); b = 2 + Math.floor(Math.random() * 9);
+        if (guard % 2) { actual = a * b; expression = a + ' × ' + b; } else { actual = a + b; expression = a + ' + ' + b; }
+      }
+      const truth = Math.random() < 0.5;
+      let claimed = actual;
+      if (!truth) {
+        const delta = (Math.random() < 0.5 ? -1 : 1) * (1 + Math.floor(Math.random() * 4));
+        claimed = Math.max(0, actual + delta);
+        if (claimed === actual) claimed += 1;
+      }
+      const prompt = '判断对错：' + expression + ' = ' + claimed;
+      if (seen.has(prompt)) continue;
+      seen.add(prompt);
+      result.push({ id: 'exam-judge-' + Math.random().toString(36).slice(2, 8), prompt: prompt, kind: 'judge', options: ['正确', '错误'], answer: truth ? '正确' : '错误', explanation: '先计算 ' + expression + ' = ' + actual + '，题目写成 ' + claimed + '，所以这句话' + (truth ? '正确' : '错误') + '。' });
+    }
+    return shuffle(result.slice(0, count || 10));
+  }
+
+  function buildMixedExamQuestions(grade) {
+    try {
+      return uniqueExamPool(generateQuestions({ id: 'exam-mixed', gen: 'mixed', cfg: { level: grade >= 3 ? 2 : 1 } }, 3)).slice(0, 3);
+    } catch (_) { return []; }
+  }
+
+  function buildWordFallback(grade, count) {
+    const out = [];
+    for (let index = 0; index < count; index += 1) {
+      const a = 2 + Math.floor(Math.random() * 8); const b = 2 + Math.floor(Math.random() * 8);
+      if (grade <= 2 && index % 2 === 0) out.push(makeExamInput('学校买来 ' + b + ' 盒彩笔，每盒 ' + a + ' 支，一共有多少支？', a * b, '求 ' + b + ' 个 ' + a + ' 是多少：' + a + ' × ' + b + ' = ' + a * b + '（支）。'));
+      else if (grade <= 2) out.push(makeExamInput('把 ' + a * b + ' 个苹果平均分给 ' + b + ' 个小组，每个小组分到多少个？', a, a * b + ' ÷ ' + b + ' = ' + a + '（个）。'));
+      else out.push(makeExamInput('图书角有 ' + a * 10 + ' 本书，借出 ' + b * 3 + ' 本后，还剩多少本？', a * 10 - b * 3, a * 10 + ' − ' + b * 3 + ' = ' + (a * 10 - b * 3) + '（本）。'));
+    }
+    return out;
+  }
+
+  function buildExamPaper(scope, chapters, selectedChapter) {
+    const grade = store.settings.grade;
+    const primaryChapters = scope === 'whole' ? chapters : [selectedChapter].filter(Boolean);
+    const primaryPool = collectExamPool(primaryChapters, scope === 'whole' ? 14 : 55);
+    const backupPool = collectExamPool(chapters, scope === 'whole' ? 8 : 16);
+    const arithmeticPool = buildQuickCalculations(grade, 18);
+
+    const choiceSources = uniqueExamPool([
+      ...primaryPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; }),
+      ...backupPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; })
+    ]);
+    uniqueExamPool([...primaryPool, ...backupPool, ...arithmeticPool]).forEach(function (question) {
+      if (choiceSources.length >= 9) return;
+      const converted = question.kind === 'choice' ? question : convertExamChoice(question);
+      if (converted && !choiceSources.some(function (item) { return examQuestionKey(item) === examQuestionKey(converted); })) choiceSources.push(converted);
+    });
+    const choices = shuffle(choiceSources).slice(0, 9);
+    while (choices.length < 9) {
+      const converted = convertExamChoice(arithmeticPool[choices.length % arithmeticPool.length]);
+      if (converted) choices.push(converted);
+    }
+
+    const fillSources = uniqueExamPool([
+      ...primaryPool.filter(function (q) { return q.kind === 'input'; }),
+      ...backupPool.filter(function (q) { return q.kind === 'input'; }),
+      ...arithmeticPool
+    ]);
+    const fills = shuffle(fillSources).slice(0, 11);
+    const judges = buildJudgeQuestions(grade, 10);
+    const quick = buildQuickCalculations(grade, 12);
+    let mixed = buildMixedExamQuestions(grade);
+    if (mixed.length < 3) mixed = mixed.concat(buildQuickCalculations(grade, 3)).slice(0, 3);
+    let diagram = uniqueExamPool([...primaryPool, ...backupPool]).find(function (q) { return q.kind === 'input' && q.visual; });
+    if (!diagram) {
+      const rows = 2 + Math.floor(Math.random() * 4); const cols = 2 + Math.floor(Math.random() * 4);
+      diagram = makeExamInput('看图列式计算：一共有多少个？', rows * cols, '每行 ' + cols + ' 个，共 ' + rows + ' 行：' + cols + ' × ' + rows + ' = ' + rows * cols + '（个）。', { type: 'array', rows: rows, cols: cols });
+    }
+    const wordSources = uniqueExamPool([
+      ...primaryPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); }),
+      ...backupPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); })
+    ]);
+    let words = shuffle(wordSources.length >= 9 ? wordSources : wordSources.concat(buildWordFallback(grade, 14 - wordSources.length))).slice(0, 9);
+    while (words.length < 9) words = words.concat(buildWordFallback(grade, 9 - words.length));
+
+    const sections = {
+      choice: { title: '一、我会选', points: 9 }, fill: { title: '二、我会填', points: 29 },
+      judge: { title: '三、我会判断', points: 10 }, calc: { title: '四、我会算', points: 25 }, solve: { title: '五、我会思考', points: 27 }
+    };
+    const items = [];
+    let number = 1;
+    function addItem(sectionId, instruction, parts) {
+      const normalized = parts.map(function (part) { return { label: part.label || '', points: part.points, question: part.question }; });
+      items.push({ number: number++, sectionId, sectionTitle: sections[sectionId].title, sectionPoints: sections[sectionId].points, instruction: instruction || '', points: normalized.reduce(function (sum, part) { return sum + part.points; }, 0), parts: normalized });
+    }
+    choices.forEach(function (question) { addItem('choice', '', [{ question, points: 1 }]); });
+    const fillPoints = [2, 3, 2, 2, 3, 2, 2, 2, 3, 3, 5];
+    fills.forEach(function (question, index) { addItem('fill', '', [{ question, points: fillPoints[index] }]); });
+    judges.forEach(function (question) { addItem('judge', '', [{ question, points: 1 }]); });
+    const circled = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫'];
+    addItem('calc', '直接写出得数。', quick.map(function (question, index) { return { question, points: 1, label: circled[index] }; }));
+    addItem('calc', '计算下面各题，注意运算顺序，并在解析中写出过程。', mixed.map(function (question, index) { return { question, points: 3, label: circled[index] }; }));
+    addItem('calc', '看图列式计算。', [{ question: diagram, points: 4 }]);
+    addItem('solve', '列式计算，写出答案。', [{ question: words[0], points: 2, label: '（1）' }, { question: words[1], points: 2, label: '（2）' }]);
+    addItem('solve', '认真读题，分步列式计算。', [{ question: words[2], points: 3, label: '（1）' }, { question: words[3], points: 3, label: '（2）' }]);
+    addItem('solve', '根据题意列式计算。', [{ question: words[4], points: 4 }]);
+    addItem('solve', '先找出已知条件，再列式计算。', [{ question: words[5], points: 4 }]);
+    addItem('solve', '同一个情境包含三个问题，分别列式计算。', [{ question: words[6], points: 3, label: '（1）' }, { question: words[7], points: 3, label: '（2）' }, { question: words[8], points: 3, label: '（3）' }]);
+    return items;
+  }
+
+  function examPartAnswered(value) {
+    return String(value ?? '').trim() !== '';
+  }
+
+  function examItemProgress(item, index) {
+    const values = exam && exam.answers && exam.answers[index] ? exam.answers[index] : [];
+    const answered = item.parts.filter(function (_, partIndex) { return examPartAnswered(values[partIndex]); }).length;
+    return { answered: answered, total: item.parts.length };
+  }
+
+  function examCompletedItemCount() {
+    if (!exam) return { complete: 0, total: 0, parts: 0, partsTotal: 0 };
+    let complete = 0; let parts = 0; let partsTotal = 0;
+    exam.items.forEach(function (item, index) {
+      const progress = examItemProgress(item, index);
+      if (progress.answered === progress.total) complete += 1;
+      parts += progress.answered;
+      partsTotal += progress.total;
+    });
+    return { complete: complete, total: exam.items.length, parts: parts, partsTotal: partsTotal };
   }
 
   function startExam(scope = 'whole', chapterId = '') {
     const chapters = currentChapters();
     const selectedChapter = scope === 'chapter' ? chapters.find((chapter) => chapter.id === chapterId) : null;
     if (scope === 'chapter' && !selectedChapter) { toast('没有找到所选章节，请重新选择。', 'error'); return; }
-    const questions = buildExamQuestions(scope, chapters, selectedChapter);
-    if (questions.length !== EXAM_QUESTION_COUNT) { toast('考试题目生成失败，请稍后再试。', 'error'); return; }
+    const items = buildExamPaper(scope, chapters, selectedChapter);
+    if (items.length !== EXAM_ITEM_COUNT) { toast('考试试卷生成失败，请稍后再试。', 'error'); return; }
     closeExamSetup();
     clearInterval(examTimerId);
     const { grade, semester, textbook } = store.settings;
@@ -288,7 +499,7 @@
       id: `exam-${now}-${Math.random().toString(36).slice(2, 7)}`,
       scope, chapterId: selectedChapter?.id || '', title, icon: selectedChapter?.icon || '📝',
       grade, semester, textbook, textbookLabel: book.label,
-      questions, answers: Array(EXAM_QUESTION_COUNT).fill(''), index: 0,
+      items, answers: items.map((item) => item.parts.map(() => '')), index: 0,
       startedAt: now, endsAt: now + EXAM_DURATION_SECONDS * 1000,
       secondsLeft: EXAM_DURATION_SECONDS, submitting: false,
     };
@@ -306,26 +517,47 @@
     playClick();
   }
 
+  function renderExamAnswerControl(question, partIndex, answer, compact) {
+    if (question.kind === 'choice') {
+      return '<div class="choice-grid ' + (compact ? 'exam-part-choices' : '') + '">' + question.options.map(function (option, optionIndex) {
+        const selected = String(answer) === String(option) ? 'selected' : '';
+        return '<button class="choice-btn exam-choice ' + selected + '" data-exam-choice="' + partIndex + ':' + optionIndex + '" style="--choice-color:' + COLORS[optionIndex % COLORS.length] + '"><span class="choice-key">' + CHOICE_KEYS[optionIndex] + '</span><span>' + escapeHtml(option) + '</span></button>';
+      }).join('') + '</div>';
+    }
+    if (question.kind === 'judge') {
+      return '<div class="exam-judge-grid">' + question.options.map(function (option, optionIndex) {
+        const selected = String(answer) === String(option) ? 'selected' : '';
+        return '<button class="exam-judge ' + selected + '" data-exam-choice="' + partIndex + ':' + optionIndex + '"><span>' + (optionIndex === 0 ? '✓' : '×') + '</span>' + escapeHtml(option) + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<div class="exam-input-wrap ' + (compact ? 'compact' : '') + '"><input class="exam-answer-input" data-exam-input="' + partIndex + '" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="' + escapeHtml(answer) + '" placeholder="输入答案"><small>' + (compact ? '填写计算结果' : '输入完成后可以按 Enter 前往下一题，答案不会提前显示对错。') + '</small></div>';
+  }
+
   function renderExamQuestion() {
     if (!exam) return;
-    const question = exam.questions[exam.index];
-    const answer = exam.answers[exam.index] || '';
-    const total = exam.questions.length;
-    $('#examQuestionCounter').textContent = `第 ${exam.index + 1} / ${total} 题`;
-    $('#examQuestionPrompt').textContent = question.prompt;
+    const item = exam.items[exam.index];
+    const answers = exam.answers[exam.index] || [];
+    const total = exam.items.length;
+    $('#examSectionLabel').textContent = item.sectionTitle + ' · 本大题 ' + item.sectionPoints + ' 分';
+    $('#examQuestionCounter').textContent = '第 ' + item.number + ' / ' + total + ' 题 · 本题 ' + item.points + ' 分';
+    const single = item.parts.length === 1;
+    $('#examQuestionPrompt').textContent = single ? item.parts[0].question.prompt : (item.instruction || '请完成下面的小题。');
     const visual = $('#examQuestionVisual');
-    const visualHtml = renderVisual(question.visual);
+    const visualHtml = single ? renderVisual(item.parts[0].question.visual) : '';
     visual.hidden = !visualHtml;
     visual.innerHTML = visualHtml;
     const area = $('#examAnswerArea');
-    if (question.kind === 'choice') {
-      area.innerHTML = `<div class="choice-grid">${question.options.map((option, index) => `<button class="choice-btn exam-choice ${String(answer) === String(option) ? 'selected' : ''}" data-exam-choice="${index}" style="--choice-color:${COLORS[index % COLORS.length]}"><span class="choice-key">${CHOICE_KEYS[index]}</span><span>${escapeHtml(option)}</span></button>`).join('')}</div>`;
+    if (single) {
+      area.innerHTML = renderExamAnswerControl(item.parts[0].question, 0, answers[0] || '', false);
     } else {
-      area.innerHTML = `<div class="exam-input-wrap"><input class="exam-answer-input" id="examAnswerInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="${escapeHtml(answer)}" placeholder="输入答案"><small>输入完成后可以按 Enter 前往下一题，答案不会提前显示对错。</small></div>`;
+      area.innerHTML = '<div class="exam-part-list' + (item.parts.length >= 6 ? ' dense' : '') + '">' + item.parts.map(function (part, partIndex) {
+        const partVisual = renderVisual(part.question.visual);
+        return '<article class="exam-part-card"><div class="exam-part-head"><b>' + escapeHtml(part.label || ('第 ' + (partIndex + 1) + ' 小题')) + '</b><span>' + part.points + ' 分</span></div>' + (partVisual ? '<div class="exam-part-visual">' + partVisual + '</div>' : '') + '<p>' + escapeHtml(part.question.prompt) + '</p>' + renderExamAnswerControl(part.question, partIndex, answers[partIndex] || '', true) + '</article>';
+      }).join('') + '</div>';
     }
-    const answeredCount = exam.answers.filter((value) => String(value).trim() !== '').length;
-    $('#examAnsweredCount').textContent = `已答 ${answeredCount} / ${total}`;
-    $('#examProgressFill').style.width = `${(exam.index + 1) / total * 100}%`;
+    const progress = examCompletedItemCount();
+    $('#examAnsweredCount').textContent = '已完成 ' + progress.complete + ' / ' + progress.total + ' 题';
+    $('#examProgressFill').style.width = ((exam.index + 1) / total * 100) + '%';
     $('#examPrevBtn').disabled = exam.index === 0;
     const isLast = exam.index === total - 1;
     $('#examNextBtn').disabled = isLast;
@@ -335,11 +567,12 @@
 
   function renderExamSheet() {
     if (!exam) return;
-    const answeredCount = exam.answers.filter((value) => String(value).trim() !== '').length;
-    $('#examSheetSummary').textContent = `已完成 ${answeredCount} 题`;
-    $('#examSheet').innerHTML = exam.questions.map((_, index) => {
-      const answeredQuestion = String(exam.answers[index] || '').trim() !== '';
-      return `<button class="${index === exam.index ? 'current ' : ''}${answeredQuestion ? 'answered' : ''}" data-exam-jump="${index}">${index + 1}</button>`;
+    const progress = examCompletedItemCount();
+    $('#examSheetSummary').textContent = '已作答 ' + progress.parts + ' / ' + progress.partsTotal + ' 个小问';
+    $('#examSheet').innerHTML = exam.items.map(function (item, index) {
+      const itemProgress = examItemProgress(item, index);
+      const status = itemProgress.answered === itemProgress.total ? 'answered' : itemProgress.answered > 0 ? 'partial' : '';
+      return '<button class="' + (index === exam.index ? 'current ' : '') + status + '" data-exam-jump="' + index + '">' + item.number + '</button>';
     }).join('');
   }
 
@@ -352,25 +585,27 @@
     if (secondsLeft <= 0) finishExam(true);
   }
 
-  function setExamAnswer(value) {
+  function setExamPartAnswer(partIndex, value) {
     if (!exam) return;
-    exam.answers[exam.index] = String(value ?? '');
+    exam.answers[exam.index][partIndex] = String(value ?? '');
     renderExamSheet();
-    const answeredCount = exam.answers.filter((item) => String(item).trim() !== '').length;
-    $('#examAnsweredCount').textContent = `已答 ${answeredCount} / ${exam.questions.length}`;
+    const progress = examCompletedItemCount();
+    $('#examAnsweredCount').textContent = '已完成 ' + progress.complete + ' / ' + progress.total + ' 题';
   }
 
   function goToExamQuestion(index) {
-    if (!exam || index < 0 || index >= exam.questions.length) return;
+    if (!exam || index < 0 || index >= exam.items.length) return;
     exam.index = index;
     renderExamQuestion();
+    if (window.innerWidth <= 900) $('.exam-paper').scrollIntoView({ behavior: 'smooth', block: 'start' });
     playClick();
   }
 
   function submitExam() {
     if (!exam || exam.submitting) return;
-    const unanswered = exam.answers.filter((value) => String(value).trim() === '').length;
-    if (unanswered && !window.confirm(`还有 ${unanswered} 道题没有作答，确定现在交卷吗？`)) return;
+    const progress = examCompletedItemCount();
+    const unanswered = progress.partsTotal - progress.parts;
+    if (unanswered && !window.confirm('还有 ' + unanswered + ' 个小问没有作答，确定现在交卷吗？')) return;
     finishExam(false);
   }
 
@@ -379,21 +614,35 @@
     exam.submitting = true;
     clearInterval(examTimerId);
     const source = exam;
-    const details = source.questions.map((question, index) => {
-      const userAnswer = String(source.answers[index] || '').trim();
-      return { question, userAnswer, correct: userAnswer !== '' && isCorrect(question, userAnswer) };
+    const answerDetails = [];
+    const itemResults = source.items.map(function (item, itemIndex) {
+      let earned = 0;
+      const parts = item.parts.map(function (part, partIndex) {
+        const userAnswer = String(source.answers[itemIndex][partIndex] || '').trim();
+        const correct = userAnswer !== '' && isCorrect(part.question, userAnswer);
+        if (correct) earned += part.points;
+        const detail = {
+          itemNumber: item.number, sectionTitle: item.sectionTitle, label: part.label,
+          question: part.question, userAnswer: userAnswer, correct: correct,
+          points: part.points, earned: correct ? part.points : 0,
+        };
+        answerDetails.push(detail);
+        return detail;
+      });
+      return { itemNumber: item.number, sectionTitle: item.sectionTitle, points: item.points, earned: earned, allCorrect: parts.every(function (part) { return part.correct; }), parts: parts };
     });
-    const correct = details.filter((item) => item.correct).length;
-    const total = details.length;
-    const score = Math.round(correct / total * 100);
+    const score = Math.round(itemResults.reduce(function (sum, item) { return sum + item.earned; }, 0));
+    const correctItems = itemResults.filter(function (item) { return item.allCorrect; }).length;
+    const totalItems = itemResults.length;
     const usedSeconds = Math.min(EXAM_DURATION_SECONDS, Math.max(0, Math.round((Date.now() - source.startedAt) / 1000)));
     const record = {
       id: source.id, createdAt: Date.now(), scope: source.scope,
       chapterId: source.chapterId, chapterTitle: source.title, chapterIcon: source.icon, title: source.title,
       grade: source.grade, semester: source.semester, textbook: source.textbook, textbookLabel: source.textbookLabel,
-      score, totalScore: 100, correct, total, wrong: total - correct,
-      usedSeconds: autoSubmitted ? EXAM_DURATION_SECONDS : usedSeconds, autoSubmitted,
-      answers: details,
+      score: score, totalScore: 100, correct: correctItems, total: totalItems, wrong: totalItems - correctItems,
+      earnedPoints: score, partsTotal: answerDetails.length,
+      usedSeconds: autoSubmitted ? EXAM_DURATION_SECONDS : usedSeconds, autoSubmitted: autoSubmitted,
+      answers: answerDetails, itemResults: itemResults,
     };
     store.examHistory = [record, ...(store.examHistory || [])].slice(0, 50);
     saveStore();
@@ -407,30 +656,35 @@
   function showExamResultRecord(record) {
     if (!record) return;
     const score = Number(record.score) || 0;
-    const wrongItems = (record.answers || []).filter((item) => !item.correct);
+    const wrongItems = (record.answers || []).filter(function (item) { return !item.correct; });
+    const wrongNumbers = new Set(wrongItems.map(function (item) { return item.itemNumber || 0; }));
     const comments = score >= 90 ? '太棒了，基础很扎实！' : score >= 80 ? '掌握得很好，再细心一点！' : score >= 60 ? '已经掌握主要内容，继续巩固！' : '先认真复习错题，再来挑战！';
     $('#examResultKicker').textContent = score >= 90 ? 'EXCELLENT EXAM' : score >= 60 ? 'EXAM COMPLETE' : 'KEEP LEARNING';
     $('#examResultTitle').textContent = score >= 90 ? '考试优秀！' : score >= 60 ? '考试完成！' : '继续加油！';
-    $('#examResultSubtitle').textContent = record.autoSubmitted ? '考试时间到，系统已自动交卷并保存成绩。' : '本次成绩和错题解析已保存在考试记录中。';
+    $('#examResultSubtitle').textContent = record.autoSubmitted ? '考试时间到，系统已自动交卷并保存成绩。' : '本次成绩、各题得分和错题解析已保存在考试记录中。';
     $('#examFinalScore').textContent = score;
-    $('#examScoreRing').style.setProperty('--score-pct', `${score}%`);
+    $('#examScoreRing').style.setProperty('--score-pct', score + '%');
     $('#examScoreComment').textContent = comments;
-    $('#examResultChapter').textContent = `${record.textbookLabel || ''} · ${record.title}`;
-    $('#examResultCorrect').textContent = `${record.correct} / ${record.total}`;
+    $('#examResultChapter').textContent = (record.textbookLabel || '') + ' · ' + record.title;
+    $('#examResultCorrect').textContent = record.correct + ' / ' + record.total;
     $('#examResultWrong').textContent = record.wrong;
     $('#examResultUsed').textContent = formatExamClock(record.usedSeconds);
-    const attempts = (store.examHistory || []).filter((item) => item.scope === record.scope && item.chapterId === record.chapterId && item.grade === record.grade && item.semester === record.semester && item.textbook === record.textbook).length;
+    const attempts = (store.examHistory || []).filter(function (item) {
+      return item.scope === record.scope && item.chapterId === record.chapterId && item.grade === record.grade && item.semester === record.semester && item.textbook === record.textbook;
+    }).length;
     $('#examResultAttempts').textContent = attempts;
     $('#examReviewTitle').textContent = wrongItems.length ? '错题解析' : '考试表现';
-    $('#examReviewSummary').textContent = wrongItems.length ? `需要复习 ${wrongItems.length} 题` : '全部答对';
+    $('#examReviewSummary').textContent = wrongItems.length ? '需复习 ' + wrongNumbers.size + ' 道题 · ' + wrongItems.length + ' 个小问' : '全部答对';
     const review = $('#examReviewList');
     if (!wrongItems.length) {
       review.innerHTML = '<div class="exam-perfect"><span>🌟</span><b>所有题目都答对了！</b><small>这次考试没有错题，继续保持细心和认真。</small></div>';
     } else {
-      review.innerHTML = wrongItems.map((item, index) => {
+      review.innerHTML = wrongItems.map(function (item, index) {
         const question = item.question;
         const visualHtml = renderVisual(question.visual);
-        return `<article class="exam-review-item"><header><span>错题 ${index + 1}</span><span>你的答案：${escapeHtml(item.userAnswer || '未作答')}</span></header><p>${escapeHtml(question.prompt)}</p>${visualHtml ? `<div class="exam-review-visual">${visualHtml}</div>` : ''}<div class="exam-review-answer"><b>正确答案：${escapeHtml(String(question.answer))}</b><br>${escapeHtml(question.explanation || '请重新读题，再检查每一步。')}</div></article>`;
+        const itemLabel = '第 ' + (item.itemNumber || index + 1) + ' 题' + (item.label ? ' ' + item.label : '');
+        const pointsText = item.points ? ' · 扣 ' + item.points + ' 分' : '';
+        return '<article class="exam-review-item"><header><span>' + escapeHtml(item.sectionTitle || '错题') + ' · ' + escapeHtml(itemLabel) + pointsText + '</span><span>你的答案：' + escapeHtml(item.userAnswer || '未作答') + '</span></header><p>' + escapeHtml(question.prompt) + '</p>' + (visualHtml ? '<div class="exam-review-visual">' + visualHtml + '</div>' : '') + '<div class="exam-review-answer"><b>正确答案：' + escapeHtml(String(question.answer)) + '</b><br>' + escapeHtml(question.explanation || '请重新读题，再检查每一步。') + '</div></article>';
       }).join('');
     }
     lastExamConfig = { scope: record.scope, chapterId: record.chapterId, grade: record.grade, semester: record.semester, textbook: record.textbook };
@@ -1080,7 +1334,7 @@
   });
   $('#examExitBtn').addEventListener('click', () => {
     if (!exam) { leaveExam(); return; }
-    const hasAnswer = exam.answers.some((value) => String(value).trim() !== '');
+    const hasAnswer = exam.answers.some((values) => values.some(examPartAnswered));
     if (hasAnswer && !window.confirm('退出后本次考试不会保存，确定退出吗？')) return;
     leaveExam();
   });
@@ -1089,14 +1343,15 @@
   $('#examSubmitBtn').addEventListener('click', submitExam);
   $('#examAnswerArea').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-exam-choice]'); if (!btn || !exam) return;
-    const question = exam.questions[exam.index];
-    const option = question.options[Number(btn.dataset.examChoice)];
-    $$('.exam-choice', $('#examAnswerArea')).forEach((choice) => choice.classList.toggle('selected', choice === btn));
-    setExamAnswer(option);
+    const indexes = btn.dataset.examChoice.split(':').map(Number);
+    const part = exam.items[exam.index].parts[indexes[0]];
+    const option = part.question.options[indexes[1]];
+    setExamPartAnswer(indexes[0], option);
+    renderExamQuestion();
     playClick();
   });
   $('#examAnswerArea').addEventListener('input', (event) => {
-    if (event.target.id === 'examAnswerInput') setExamAnswer(event.target.value);
+    if (event.target.matches('[data-exam-input]')) setExamPartAnswer(Number(event.target.dataset.examInput), event.target.value);
   });
   $('#examSheet').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-exam-jump]'); if (btn) goToExamQuestion(Number(btn.dataset.examJump));
@@ -1156,17 +1411,22 @@
 
   document.addEventListener('keydown', (event) => {
     if ($('#examView').hidden || !exam || !$('#examResultOverlay').hidden) return;
-    const question = exam.questions[exam.index];
-    if (event.target && event.target.id === 'examAnswerInput') {
-      if (event.key === 'Enter') { event.preventDefault(); if (exam.index < exam.questions.length - 1) goToExamQuestion(exam.index + 1); }
+    const item = exam.items[exam.index];
+    const firstQuestion = item.parts[0].question;
+    if (event.target && event.target.matches && event.target.matches('[data-exam-input]')) {
+      if (event.key === 'Enter') { event.preventDefault(); if (exam.index < exam.items.length - 1) goToExamQuestion(exam.index + 1); }
       return;
     }
-    if (question.kind === 'choice' && ['1', '2', '3', '4', 'a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'].includes(event.key)) {
+    if (item.parts.length === 1 && firstQuestion.kind === 'choice' && ['1', '2', '3', '4', 'a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'].includes(event.key)) {
       const index = /^[1-4]$/.test(event.key) ? Number(event.key) - 1 : event.key.toLowerCase().charCodeAt(0) - 97;
-      const btn = $(`.exam-choice[data-exam-choice="${index}"]`);
+      const btn = $('.exam-choice[data-exam-choice="0:' + index + '"]');
+      if (btn) { event.preventDefault(); btn.click(); }
+    } else if (item.parts.length === 1 && firstQuestion.kind === 'judge' && ['1', '2', 't', 'f'].includes(event.key.toLowerCase())) {
+      const index = ['1', 't'].includes(event.key.toLowerCase()) ? 0 : 1;
+      const btn = $('.exam-judge[data-exam-choice="0:' + index + '"]');
       if (btn) { event.preventDefault(); btn.click(); }
     } else if (event.key === 'ArrowLeft' && exam.index > 0) { event.preventDefault(); goToExamQuestion(exam.index - 1); }
-    else if (event.key === 'ArrowRight' && exam.index < exam.questions.length - 1) { event.preventDefault(); goToExamQuestion(exam.index + 1); }
+    else if (event.key === 'ArrowRight' && exam.index < exam.items.length - 1) { event.preventDefault(); goToExamQuestion(exam.index + 1); }
   });
 
   window.addEventListener('beforeunload', (event) => {

@@ -87,8 +87,8 @@
                 <div>
                   <span class="eyebrow">60-MINUTE EXAM</span>
                   <h3 id="examEntryTitle">章节考试</h3>
-                  <p>独立计时、交卷评分，答错的题会给出完整解析，每次成绩都会保存。</p>
-                  <div class="exam-entry-tags"><span>20 道题</span><span>满分 100</span><span>限时 60 分钟</span><span>错题解析</span></div>
+                  <p>参考期末试卷设置选择、填空、判断、计算和解决问题，独立计时、交卷评分并保存错题解析。</p>
+                  <div class="exam-entry-tags"><span>38 道编号题</span><span>五大题型</span><span>满分 100</span><span>限时 60 分钟</span></div>
                 </div>
               </div>
               <div class="exam-entry-side">
@@ -221,8 +221,8 @@
       <main class="exam-layout">
         <section class="exam-paper">
           <div class="exam-paper-top">
-            <div><span class="eyebrow">CHAPTER EXAM</span><h2 id="examQuestionCounter">第 1 / 20 题</h2></div>
-            <span class="exam-answer-progress" id="examAnsweredCount">已答 0 / 20</span>
+            <div><span class="eyebrow" id="examSectionLabel">一、我会选 · 9 分</span><h2 id="examQuestionCounter">第 1 / 38 题</h2></div>
+            <span class="exam-answer-progress" id="examAnsweredCount">已完成 0 / 38 题</span>
           </div>
           <div class="exam-progress"><i id="examProgressFill"></i></div>
           <div class="question-visual exam-question-visual" id="examQuestionVisual" hidden></div>
@@ -234,7 +234,7 @@
           <section class="exam-sheet-card">
             <div class="exam-sheet-head"><div><span class="eyebrow">ANSWER SHEET</span><h3>答题卡</h3></div><span id="examSheetSummary">已完成 0 题</span></div>
             <div class="exam-sheet" id="examSheet"></div>
-            <div class="exam-sheet-legend"><span><i class="current"></i>当前题</span><span><i class="answered"></i>已作答</span><span><i></i>未作答</span></div>
+            <div class="exam-sheet-legend"><span><i class="current"></i>当前题</span><span><i class="answered"></i>已完成</span><span><i class="partial"></i>部分完成</span><span><i></i>未作答</span></div>
           </section>
           <section class="exam-submit-card"><span>⏱️</span><div><b>时间到会自动交卷</b><p>交卷后立即计算分数并保存本次考试记录。</p></div><button class="primary-btn full-btn" id="examSubmitBtn"><span>提交试卷</span><b>✓</b></button></section>
         </aside>
@@ -252,7 +252,7 @@
           <div class="exam-score-copy"><span class="eyebrow">YOUR RESULT</span><strong id="examScoreComment">认真完成就是进步</strong><small id="examResultChapter">章节考试</small></div>
         </div>
         <div class="result-score-grid exam-summary-grid">
-          <div><span>答对</span><b id="examResultCorrect">0 / 20</b></div>
+          <div><span>答对</span><b id="examResultCorrect">0 / 38</b></div>
           <div><span>错题</span><b id="examResultWrong">0</b></div>
           <div><span>用时</span><b id="examResultUsed">00:00</b></div>
           <div><span>考试次数</span><b id="examResultAttempts">1</b></div>
@@ -271,10 +271,10 @@
   <div class="modal-layer" id="examSetupModal" role="dialog" aria-modal="true" aria-labelledby="examSetupTitle">
     <div class="modal-card exam-setup-card">
       <button class="modal-close" data-exam-close aria-label="关闭">×</button>
-      <div class="modal-heading"><span class="modal-icon blue">📝</span><div><span class="eyebrow">CHAPTER EXAM</span><h2 id="examSetupTitle">章节考试</h2><p>选择考试范围，准备好后开始 60 分钟独立测验。</p></div></div>
+      <div class="modal-heading"><span class="modal-icon blue">📝</span><div><span class="eyebrow">CHAPTER EXAM</span><h2 id="examSetupTitle">章节考试</h2><p>五大题型、38 道编号题，选择考试范围后开始 60 分钟独立测验。</p></div></div>
       <div class="exam-scope-strip"><span>当前教材</span><b id="examScopeLabel"></b></div>
       <label class="exam-scope-select"><span>考试范围</span><select id="examChapterSelect" aria-label="选择考试范围"></select></label>
-      <div class="exam-rule-grid"><div><b>60</b><span>分钟倒计时</span></div><div><b>20</b><span>道考试题</span></div><div><b>100</b><span>分满分</span></div><div><b>自动</b><span>保存每次记录</span></div></div>
+      <div class="exam-rule-grid"><div><b>60</b><span>分钟倒计时</span></div><div><b>38</b><span>道编号题</span></div><div><b>100</b><span>分满分</span></div><div><b>自动</b><span>保存每次记录</span></div></div>
       <div class="exam-history-heading"><div><span class="eyebrow">EXAM HISTORY</span><h3>考试记录</h3></div><span id="examHistoryCount">共 0 次</span></div>
       <div class="exam-history-list" id="examHistoryList"></div>
       <div class="exam-setup-actions"><button class="secondary-btn" data-exam-close>稍后再考</button><button class="primary-btn" id="startExamBtn"><span>开始考试</span><b>→</b></button></div>

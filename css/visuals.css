@@ -35,6 +35,7 @@
 .arcade-question-visual .visual-objects span { font-size: 25px; }
 .arcade-question-visual .two-groups, .arcade-question-visual .visual-logic-people { flex-wrap: wrap; }
 .arcade-question-visual .visual-balls { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+.arcade-question-visual .logic-person small { display: block; margin-top: 2px; color: #68839b; font-size: 7px; }
 .arcade-question-visual .compass-center { background: #ff8b61; }
 .arcade-question-visual .pie-legend { color: #526f84; }
 .arcade-question-visual .shape-svg { width: min(190px, 100%); height: auto; }
