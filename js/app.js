@@ -204,7 +204,7 @@
       return;
     }
     list.innerHTML = history.map(function (record) {
-      const difficulty = record.difficulty === 'standard' ? '标准卷' : '提高卷';
+      const difficulty = record.difficulty === 'standard' ? '标准卷' : record.difficulty === 'advanced' ? '提高卷' : '挑战卷';
       return '<article class="exam-history-item">' +
         '<span class="exam-history-icon">' + (record.scope === 'whole' ? '📚' : escapeHtml(record.chapterIcon || '📝')) + '</span>' +
         '<div class="exam-history-info"><b>' + escapeHtml(record.title) + '</b><small>' + formatExamDate(record.createdAt) + ' · ' + difficulty + ' · 用时 ' + formatExamClock(record.usedSeconds) + ' · 答对 ' + record.correct + '/' + record.total + '</small></div>' +
@@ -282,10 +282,12 @@
     return { id: 'exam-calc-' + Math.random().toString(36).slice(2, 8), prompt, kind: 'input', answer: examNumber(answer), explanation, visual: visual || null };
   }
 
-  function buildQuickCalculations(grade, count, challenge) {
+  function buildQuickCalculations(grade, count, difficulty) {
     const out = [];
+    const isHard = difficulty === 'challenge';
+    const enhanced = difficulty !== 'standard';
     for (let index = 0; index < (count || 12); index += 1) {
-      if (challenge && index % 2 === 0) {
+      if (enhanced && ((isHard && index % 3 !== 2) || (!isHard && index % 2 === 0))) {
         let a; let b; let c; let answer; let prompt; let explanation;
         if (grade <= 1) {
           a = 6 + Math.floor(Math.random() * 6); b = 2 + Math.floor(Math.random() * 6); c = 1 + Math.floor(Math.random() * 5);
@@ -293,11 +295,15 @@
           else { if (b + c > a) a = b + c + 1; answer = a - b + c; prompt = a + ' − ' + b + ' + ' + c + ' = （　）'; explanation = '从左往右算：' + a + ' − ' + b + ' = ' + (a - b) + '，再加 ' + c + '，等于 ' + answer + '。'; }
         } else if (grade === 2) {
           a = 2 + Math.floor(Math.random() * 8); b = 2 + Math.floor(Math.random() * 8); c = 1 + Math.floor(Math.random() * 12);
-          if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法 ' + a + ' × ' + b + ' = ' + (a * b) + '，再加 ' + c + '，得到 ' + answer + '。'; }
+          if (isHard && index % 6 === 4) { answer = (a + b) * 3; prompt = '(' + a + ' + ' + b + ') × 3 = （　）'; explanation = '先算括号里 ' + a + ' + ' + b + ' = ' + (a + b) + '，再乘 3，得到 ' + answer + '。'; }
+          else if (isHard && index % 6 === 1) { c = 1 + Math.floor(Math.random() * 20); answer = a + c; prompt = (a * b) + ' ÷ ' + b + ' + ' + c + ' = （　）'; explanation = '先算 ' + (a * b) + ' ÷ ' + b + ' = ' + a + '，再加 ' + c + '，得到 ' + answer + '。'; }
+          else if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法 ' + a + ' × ' + b + ' = ' + (a * b) + '，再加 ' + c + '，得到 ' + answer + '。'; }
           else { const product = a * b; if (c > product) c = product - 1; answer = product - c; prompt = a + ' × ' + b + ' − ' + c + ' = （　）'; explanation = '先算乘法 ' + a + ' × ' + b + ' = ' + product + '，再减 ' + c + '，得到 ' + answer + '。'; }
         } else if (grade <= 4) {
           a = 12 + Math.floor(Math.random() * 30); b = 2 + Math.floor(Math.random() * 8); c = 10 + Math.floor(Math.random() * 60);
-          if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法，再加 ' + c + '，结果是 ' + answer + '。'; }
+          if (isHard && index % 6 === 4) { answer = (a + c) * b; prompt = '(' + a + ' + ' + c + ') × ' + b + ' = （　）'; explanation = '先算括号里，再乘 ' + b + '，结果是 ' + answer + '。'; }
+          else if (isHard && index % 6 === 1) { const d = 2 + Math.floor(Math.random() * 8); c = Math.max(1, Math.min(c, Math.floor((a * b - 1) / d))); answer = a * b - c * d; prompt = a + ' × ' + b + ' − ' + c + ' × ' + d + ' = （　）'; explanation = '先分别算两个乘法，再相减，结果是 ' + answer + '。'; }
+          else if (index % 4 === 0) { answer = a * b + c; prompt = a + ' × ' + b + ' + ' + c + ' = （　）'; explanation = '先算乘法，再加 ' + c + '，结果是 ' + answer + '。'; }
           else { answer = a * b - c; if (answer < 0) { c = 5; answer = a * b - c; } prompt = a + ' × ' + b + ' − ' + c + ' = （　）'; explanation = '先算乘法，再减 ' + c + '，结果是 ' + answer + '。'; }
         } else {
           const x = (12 + Math.floor(Math.random() * 50)) / 10; const whole = 2 + Math.floor(Math.random() * 6); const add = (2 + Math.floor(Math.random() * 40)) / 10;
@@ -404,7 +410,9 @@
     } catch (_) { return []; }
   }
 
-  function buildChartQuestions(challenge) {
+  function buildChartQuestions(difficulty) {
+    const isChallenge = difficulty === 'challenge';
+    const isEnhanced = difficulty !== 'standard';
     const labels = ['跳绳', '踢球', '画画', '阅读'];
     const values = shuffle([4, 5, 6, 7, 8, 9]).slice(0, 4);
     const maxIndex = values.indexOf(Math.max(...values));
@@ -412,11 +420,24 @@
     const maxValue = Math.max(...values), minValue = Math.min(...values);
     const minLabel = labels[values.indexOf(minValue)];
     const diffValue = maxValue - minValue;
+    const sortedValues = values.slice().sort(function (a, b) { return a - b; });
+    const topTwo = sortedValues[3] + sortedValues[2];
+    const bottomTwo = sortedValues[1] + sortedValues[0];
+    const total = values.reduce(function (sum, value) { return sum + value; }, 0);
     const diffOptions = [];
     [diffValue, maxValue, minValue, maxValue + minValue, diffValue + 1, Math.max(1, diffValue - 1)].forEach(function (value) {
       if (!diffOptions.includes(String(value))) diffOptions.push(String(value));
     });
-    const choiceQuestion = challenge ? {
+    const topOptions = [];
+    [topTwo, maxValue, minValue, total, diffValue, topTwo + 1].forEach(function (value) {
+      if (!topOptions.includes(String(value))) topOptions.push(String(value));
+    });
+    const choiceQuestion = isChallenge ? {
+      id: 'exam-chart-choice', prompt: '根据条形统计图，人数最多的两项一共有多少人？', kind: 'choice',
+      options: shuffle(topOptions.slice(0, 4)), answer: String(topTwo),
+      explanation: '人数最多的两项是 ' + sortedValues[3] + ' 人和 ' + sortedValues[2] + ' 人：' + sortedValues[3] + ' + ' + sortedValues[2] + ' = ' + topTwo + '（人）。',
+      visual: visual,
+    } : isEnhanced ? {
       id: 'exam-chart-choice', prompt: '根据条形统计图，参加人数最多的比最少的多多少人？', kind: 'choice',
       options: shuffle(diffOptions.slice(0, 4)), answer: String(diffValue),
       explanation: '最多的是' + labels[maxIndex] + ' ' + maxValue + ' 人，最少的是' + minLabel + ' ' + minValue + ' 人：' + maxValue + ' − ' + minValue + ' = ' + diffValue + '（人）。',
@@ -426,15 +447,36 @@
       options: shuffle([...labels]), answer: labels[maxIndex],
       explanation: '条形最高的表示人数最多，' + labels[maxIndex] + '有 ' + values[maxIndex] + ' 人。', visual: visual,
     };
-    const total = values.reduce(function (sum, value) { return sum + value; }, 0);
-    const inputQuestion = {
+    const topBottomDiff = topTwo - bottomTwo;
+    const inputQuestion = isChallenge ? {
+      id: 'exam-chart-input', prompt: '根据条形统计图，人数最多的两项比最少的两项多多少人？', kind: 'input',
+      answer: String(topBottomDiff), explanation: '最多的两项共 ' + topTwo + ' 人，最少的两项共 ' + bottomTwo + ' 人：' + topTwo + ' − ' + bottomTwo + ' = ' + topBottomDiff + '（人）。', visual: visual,
+    } : {
       id: 'exam-chart-input', prompt: '根据条形统计图，四组一共有多少人？', kind: 'input',
       answer: String(total), explanation: values.join(' + ') + ' = ' + total + '（人）。', visual: visual,
     };
     return { choiceQuestion: choiceQuestion, inputQuestion: inputQuestion };
   }
 
-  function buildPriceProblemParts() {
+  function buildPriceProblemParts(difficulty) {
+    if (difficulty === 'challenge') {
+      return {
+        visual: { type: 'table', headers: ['商品', '单价'], rows: [['笔记本', '2元'], ['铅笔', '1元'], ['橡皮', '3元']] },
+        parts: [
+          { label: '（1）', points: 2, question: makeExamInput('买 3 本笔记本和 2 块橡皮，一共要花多少元？', 12, '笔记本：2 × 3 = 6（元），橡皮：3 × 2 = 6（元），6 + 6 = 12（元）。') },
+          { label: '（2）', points: 2, question: makeExamInput('给 20 元，买 4 支铅笔和 2 块橡皮，应找回多少元？', 10, '4 支铅笔 4 元，2 块橡皮 6 元，共花 10 元；20 − 10 = 10（元）。') },
+        ],
+      };
+    }
+    if (difficulty === 'advanced') {
+      return {
+        visual: { type: 'table', headers: ['商品', '单价'], rows: [['笔记本', '2元'], ['铅笔', '1元'], ['橡皮', '3元']] },
+        parts: [
+          { label: '（1）', points: 2, question: makeExamInput('买 2 本笔记本和 3 支铅笔，一共要花多少元？', 7, '2 本笔记本 2 × 2 = 4（元），3 支铅笔 1 × 3 = 3（元），4 + 3 = 7（元）。') },
+          { label: '（2）', points: 2, question: makeExamInput('给 20 元买 4 块橡皮，应找回多少元？', 8, '3 × 4 = 12（元），20 − 12 = 8（元）。') },
+        ],
+      };
+    }
     return {
       visual: { type: 'table', headers: ['商品', '单价'], rows: [['笔记本', '2元'], ['铅笔', '1元'], ['橡皮', '3元']] },
       parts: [
@@ -444,8 +486,9 @@
     };
   }
 
-  function buildGroupProblemParts() {
-    const groups = 4; const people = 3; const perGroup = 6; const total = groups * perGroup;
+  function buildGroupProblemParts(difficulty) {
+    const enhanced = difficulty !== 'standard';
+    const groups = enhanced ? 8 : 4; const people = enhanced ? 7 : 3; const perGroup = enhanced ? 7 : 6; const total = groups * perGroup;
     return {
       visual: { type: 'objects', item: '🍎', count: 12, label: '共 ' + total + ' 个苹果' },
       parts: [
@@ -455,14 +498,18 @@
     };
   }
 
-  function buildFlowerProblemParts() {
-    const visual = { type: 'objects', item: '🌼', count: 6, label: '每个花坛栽 6 株花' };
+  function buildFlowerProblemParts(difficulty) {
+    const enhanced = difficulty !== 'standard';
+    const perBed = enhanced ? 8 : 6; const firstBeds = enhanced ? 3 : 2; const total = perBed * firstBeds;
+    const secondBeds = enhanced ? 6 : 4; const perSecond = total / secondBeds;
+    const firstPart = enhanced ? 8 : 5; const otherPart = total - firstPart;
+    const visual = { type: 'objects', item: '🌼', count: perBed, label: '每个花坛栽 ' + perBed + ' 株花' };
     return {
       visual: visual,
       parts: [
-        { label: '（1）', points: 3, question: makeExamInput('每个花坛栽 6 株花，2 个花坛一共可以栽多少株？', 12, '6 × 2 = 12（株）。') },
-        { label: '（2）', points: 3, question: makeExamInput('把 12 株花平均栽在 4 个花坛里，每个花坛栽多少株？', 3, '12 ÷ 4 = 3（株）。') },
-        { label: '（3）', points: 3, question: makeExamInput('把 12 株花栽到 2 个花坛里，一个花坛栽 5 株，另一个花坛栽多少株？', 7, '12 − 5 = 7（株）。') },
+        { label: '（1）', points: 3, question: makeExamInput('每个花坛栽 ' + perBed + ' 株花，' + firstBeds + ' 个花坛一共可以栽多少株？', total, perBed + ' × ' + firstBeds + ' = ' + total + '（株）。') },
+        { label: '（2）', points: 3, question: makeExamInput('把 ' + total + ' 株花平均栽在 ' + secondBeds + ' 个花坛里，每个花坛栽多少株？', perSecond, total + ' ÷ ' + secondBeds + ' = ' + perSecond + '（株）。') },
+        { label: '（3）', points: 3, question: makeExamInput('把 ' + total + ' 株花栽到 2 个花坛里，一个花坛栽 ' + firstPart + ' 株，另一个花坛栽多少株？', otherPart, total + ' − ' + firstPart + ' = ' + otherPart + '（株）。') },
       ],
     };
   }
@@ -496,13 +543,13 @@
 
   function buildExamPaper(scope, chapters, selectedChapter, difficulty) {
     const grade = store.settings.grade;
-    const challenge = difficulty !== 'standard';
+    const enhanced = difficulty !== 'standard';
     const primaryChapters = scope === 'whole' ? chapters : [selectedChapter].filter(Boolean);
     const primaryPool = collectExamPool(primaryChapters, scope === 'whole' ? 14 : 55);
     const backupPool = collectExamPool(chapters, scope === 'whole' ? 8 : 16);
-    const arithmeticPool = buildQuickCalculations(grade, 18, challenge);
+    const arithmeticPool = buildQuickCalculations(grade, 18, difficulty);
 
-    const charts = buildChartQuestions(challenge);
+    const charts = buildChartQuestions(difficulty);
     const choiceSources = uniqueExamPool([
       charts.choiceQuestion,
       ...primaryPool.filter(function (q) { return q.kind === 'choice' && Array.isArray(q.options) && q.options.length >= 3; }),
@@ -513,8 +560,8 @@
       const converted = question.kind === 'choice' ? question : convertExamChoice(question);
       if (converted && !choiceSources.some(function (item) { return examQuestionKey(item) === examQuestionKey(converted); })) choiceSources.push(converted);
     });
-    const visualChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }), challenge);
-    const normalChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }), challenge);
+    const visualChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }), enhanced);
+    const normalChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }), enhanced);
     const choices = [charts.choiceQuestion].concat(visualChoices.slice(0, 3), normalChoices.slice(0, 5));
     while (choices.length < 9) {
       const converted = convertExamChoice(arithmeticPool[choices.length % arithmeticPool.length]);
@@ -527,12 +574,12 @@
       ...backupPool.filter(function (q) { return q.kind === 'input'; }),
       ...arithmeticPool
     ]);
-    const visualFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }), challenge);
-    const normalFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }), challenge);
+    const visualFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }), enhanced);
+    const normalFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }), enhanced);
     const fills = [charts.inputQuestion].concat(visualFills.slice(0, 2), normalFills.slice(0, 8));
     while (fills.length < 11) fills.push(arithmeticPool[fills.length % arithmeticPool.length]);
     const judges = buildJudgeQuestions(grade, 10);
-    const quick = buildQuickCalculations(grade, 12, challenge);
+    const quick = buildQuickCalculations(grade, 12, difficulty);
     let mixed = buildMixedExamQuestions(grade);
     if (mixed.length < 3) mixed = mixed.concat(buildQuickCalculations(grade, 3)).slice(0, 3);
     let diagram = uniqueExamPool([...primaryPool, ...backupPool]).find(function (q) { return q.kind === 'input' && q.visual; });
@@ -544,7 +591,7 @@
       ...primaryPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); }),
       ...backupPool.filter(function (q) { return q.kind === 'input' && q.prompt.length >= 16 && !/^(计算|算一算)/.test(q.prompt); })
     ]);
-    let words = rankExamQuestions(wordSources.length >= 9 ? wordSources : wordSources.concat(buildWordFallback(grade, 14 - wordSources.length)), challenge).slice(0, 9);
+    let words = rankExamQuestions(wordSources.length >= 9 ? wordSources : wordSources.concat(buildWordFallback(grade, 14 - wordSources.length)), enhanced).slice(0, 9);
     while (words.length < 9) words = words.concat(buildWordFallback(grade, 9 - words.length));
 
     const sections = {
@@ -565,13 +612,13 @@
     addItem('calc', '直接写出得数。', quick.map(function (question, index) { return { question, points: 1, label: circled[index] }; }));
     addItem('calc', '计算下面各题，注意运算顺序，并在解析中写出过程。', mixed.map(function (question, index) { return { question, points: 3, label: circled[index] }; }));
     addItem('calc', '看图列式计算。', [{ question: diagram, points: 4 }]);
-    const priceProblem = buildPriceProblemParts();
+    const priceProblem = buildPriceProblemParts(difficulty);
     addItem('solve', '文具店价格表如图，请根据表格列式计算。', priceProblem.parts, priceProblem.visual);
-    const groupProblem = buildGroupProblemParts();
+    const groupProblem = buildGroupProblemParts(difficulty);
     addItem('solve', '认真读题，分步列式计算。', groupProblem.parts, groupProblem.visual);
     addItem('solve', '根据题意列式计算。', [{ question: words[4], points: 4 }]);
     addItem('solve', '先找出已知条件，再列式计算。', [{ question: words[5], points: 4 }]);
-    const flowerProblem = buildFlowerProblemParts();
+    const flowerProblem = buildFlowerProblemParts(difficulty);
     addItem('solve', '同一个情境包含三个问题，分别列式计算。', flowerProblem.parts, flowerProblem.visual);
     return items;
   }
@@ -602,7 +649,7 @@
     const chapters = currentChapters();
     const selectedChapter = scope === 'chapter' ? chapters.find((chapter) => chapter.id === chapterId) : null;
     if (scope === 'chapter' && !selectedChapter) { toast('没有找到所选章节，请重新选择。', 'error'); return; }
-    const level = difficulty === 'standard' ? 'standard' : 'challenge';
+    const level = difficulty === 'standard' ? 'standard' : difficulty === 'advanced' ? 'advanced' : 'challenge';
     const items = buildExamPaper(scope, chapters, selectedChapter, level);
     if (items.length !== EXAM_ITEM_COUNT) { toast('考试试卷生成失败，请稍后再试。', 'error'); return; }
     closeExamSetup();
@@ -626,7 +673,7 @@
     $('#examResultOverlay').hidden = true;
     $('#examTitleIcon').textContent = exam.icon;
     $('#examTitle').textContent = exam.title;
-    $('#examTitleMeta').textContent = `${book.label} · ${level === 'challenge' ? '提高卷' : '标准卷'} · 60 分钟 · 满分 100 分`;
+    $('#examTitleMeta').textContent = `${book.label} · ${level === 'standard' ? '标准卷' : level === 'advanced' ? '提高卷' : '挑战卷'} · 60 分钟 · 满分 100 分`;
     renderExamQuestion();
     updateExamTimer();
     examTimerId = setInterval(updateExamTimer, 500);
@@ -785,7 +832,7 @@
     $('#examFinalScore').textContent = score;
     $('#examScoreRing').style.setProperty('--score-pct', score + '%');
     $('#examScoreComment').textContent = comments;
-    $('#examResultChapter').textContent = (record.textbookLabel || '') + ' · ' + (record.difficulty === 'standard' ? '标准卷' : '提高卷') + ' · ' + record.title;
+    $('#examResultChapter').textContent = (record.textbookLabel || '') + ' · ' + (record.difficulty === 'standard' ? '标准卷' : record.difficulty === 'advanced' ? '提高卷' : '挑战卷') + ' · ' + record.title;
     $('#examResultCorrect').textContent = record.correct + ' / ' + record.total;
     $('#examResultWrong').textContent = record.wrong;
     $('#examResultUsed').textContent = formatExamClock(record.usedSeconds);
@@ -1587,15 +1634,4 @@
     startExam,
   };
 
-  // 可选离线缓存；在 file:// 或旧浏览器中静默跳过。
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' }).then((registration) => registration.update()).catch(() => {});
-    });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (sessionStorage.getItem('math-adventure-sw-v20')) return;
-      sessionStorage.setItem('math-adventure-sw-v20', '1');
-      location.reload();
-    });
-  }
 })();

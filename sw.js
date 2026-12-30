@@ -1,9 +1,9 @@
-const CACHE_NAME = 'math-adventure-v20';
+const CACHE_NAME = 'math-adventure-v21';
 const ASSETS = [
   './', './index.html', './practice.html',
   './css/game.css', './css/style.css', './css/visuals.css', './css/readability.css',
-  './js/curriculum.js', './js/generators.js', './js/visuals.js', './js/game.js', './js/moregames.js', './js/altgames.js', './js/app.js',
-  './assets/favicon.svg', './manifest.webmanifest',
+  './js/curriculum.js', './js/generators.js', './js/visuals.js', './js/game.js', './js/moregames.js', './js/altgames.js', './js/app.js', './js/autoupdate.js',
+  './assets/favicon.svg', './manifest.webmanifest', './version.json',
 ];
 
 self.addEventListener('install', (event) => {
@@ -16,6 +16,10 @@ self.addEventListener('activate', (event) => {
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {

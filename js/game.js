@@ -1333,16 +1333,5 @@
     },
   };
 
-  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js?v=20', { updateViaCache: 'none' }).then(function (registration) { registration.update(); }).catch(function () {});
-    });
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (sessionStorage.getItem('math-adventure-sw-v20')) return;
-      sessionStorage.setItem('math-adventure-sw-v20', '1');
-      location.reload();
-    });
-  }
-
   setMathTab('practice'); renderLobby(); updateHUD();
 })();

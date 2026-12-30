@@ -42,6 +42,9 @@ body { color: #17344d; }
   margin-top: 12px; padding: 16px; border: 1px solid #cbddeb; border-radius: 18px;
   background: linear-gradient(145deg, #fff, #f5faff); box-shadow: 0 8px 22px rgba(35, 88, 125, .08);
 }
+.dashboard .exam-home-history { margin-top: 0; padding: 15px; }
+.dashboard .exam-home-history .exam-history-item { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.dashboard .exam-home-history .exam-history-view { grid-column: 2 / -1; justify-self: start; }
 .exam-home-history-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .exam-home-history-head h3 { margin: 2px 0 0; color: #173f60; font-size: 18px; }
 .exam-home-history-head > span { color: #4f6e85; font-size: 11px; font-weight: 800; }

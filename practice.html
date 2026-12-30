@@ -9,8 +9,8 @@
   <script>if (new URLSearchParams(location.search).has('embedded')) document.documentElement.classList.add('embedded');</script>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/style.css?v=20">
-  <link rel="stylesheet" href="css/readability.css?v=20">
+  <link rel="stylesheet" href="css/style.css?v=21">
+  <link rel="stylesheet" href="css/readability.css?v=21">
 </head>
 <body>
   <div id="app">
@@ -90,10 +90,6 @@
             </div>
             <div class="chapter-map" id="chapterMap"></div>
             <div class="map-footer-note"><span>💡</span>每道题都有即时讲解；答错会进入错题本，弄懂后可以重新挑战。</div>
-            <section class="exam-home-history" aria-labelledby="examHomeHistoryTitle">
-              <div class="exam-home-history-head"><div><span class="eyebrow">EXAM RECORDS</span><h3 id="examHomeHistoryTitle">考试记录</h3></div><span id="examHomeHistoryCount">共 0 次</span></div>
-              <div class="exam-home-history-list" id="examHomeHistory"></div>
-            </section>
             <section class="exam-entry-card" aria-labelledby="examEntryTitle">
               <div class="exam-entry-main">
                 <span class="exam-entry-icon" aria-hidden="true">📝</span>
@@ -132,6 +128,10 @@
               <div class="mistake-mini-icon">📕</div>
               <div><b>错题收藏夹</b><small id="mistakeMiniText">还没有错题，继续保持！</small></div>
               <button id="openMistakesBtn2">去看看</button>
+            </section>
+            <section class="exam-home-history" aria-labelledby="examHomeHistoryTitle">
+              <div class="exam-home-history-head"><div><span class="eyebrow">EXAM RECORDS</span><h3 id="examHomeHistoryTitle">考试记录</h3></div><span id="examHomeHistoryCount">共 0 次</span></div>
+              <div class="exam-home-history-list" id="examHomeHistory"></div>
             </section>
           </aside>
         </div>
@@ -280,7 +280,7 @@
       <div class="exam-scope-strip"><span>当前教材</span><b id="examScopeLabel"></b></div>
       <div class="exam-config-grid">
         <label class="exam-scope-select"><span>考试范围</span><select id="examChapterSelect" aria-label="选择考试范围"></select></label>
-        <label class="exam-scope-select"><span>考试难度</span><select id="examDifficultySelect" aria-label="选择考试难度"><option value="challenge" selected>提高卷 · 综合应用（推荐）</option><option value="standard">标准卷 · 基础巩固</option></select></label>
+        <label class="exam-scope-select"><span>考试难度</span><select id="examDifficultySelect" aria-label="选择考试难度"><option value="challenge" selected>挑战卷 · 综合拔高（推荐）</option><option value="advanced">提高卷 · 综合应用</option><option value="standard">标准卷 · 基础巩固</option></select></label>
       </div>
       <div class="exam-rule-grid"><div><b>60</b><span>分钟倒计时</span></div><div><b>38</b><span>道编号题</span></div><div><b>100</b><span>分满分</span></div><div><b>自动</b><span>保存每次记录</span></div></div>
       <div class="exam-setup-actions"><button class="secondary-btn" data-exam-close>稍后再考</button><button class="primary-btn" id="startExamBtn"><span>开始考试</span><b>→</b></button></div>
@@ -316,9 +316,10 @@
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
   <a class="back-defense-mobile" href="index.html?subject=math" title="返回数学游戏"><span>⚔</span><b>返回数学游戏</b></a>
 
-  <script src="js/curriculum.js?v=20"></script>
-  <script src="js/generators.js?v=20"></script>
-  <script src="js/visuals.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
+  <script src="js/curriculum.js?v=21"></script>
+  <script src="js/generators.js?v=21"></script>
+  <script src="js/visuals.js?v=21"></script>
+  <script src="js/app.js?v=21"></script>
+  <script src="js/autoupdate.js?v=21"></script>
 </body>
 </html>
