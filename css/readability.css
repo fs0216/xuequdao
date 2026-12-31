@@ -36,6 +36,8 @@ body { color: #17344d; }
 .mistake-mini-card b { font-size: 12px; }
 .mistake-mini-card small { font-size: 10px; color: #506f86; }
 .mistake-mini-card button { font-size: 10px; }
+.mistake-original, .mistake-remove { font-size: 11px; }
+.mistake-actions { min-width: 112px; }
 
 /* 章节入口和学习记录 */
 .exam-home-history {

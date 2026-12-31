@@ -1212,6 +1212,18 @@
     });
   }
 
+  function startOriginalMistake(idOrItem) {
+    const item = typeof idOrItem === 'string' ? store.mistakes.find(function (mistake) { return mistake.id === idOrItem; }) : idOrItem;
+    if (!item || !item.question) { toast('这道错题已经不存在了。', 'error'); return; }
+    closeModal('mistakesModal');
+    launchQuiz({
+      kind: 'originalMistake', title: '错题原题 · ' + (item.chapterTitle || '原题重做'), icon: item.chapterIcon || '📕',
+      meta: (item.chapterMeta || '错题记录') + ' · 原题重做',
+      chapterId: item.chapterId || 'mistake-original', chapterRef: null,
+      questions: [Object.assign({}, item.question, { _mistakeId: item.id })], originMistake: item,
+    });
+  }
+
   function launchQuiz(config) {
     lastResultData = null;
     quiz = {
@@ -1641,6 +1653,7 @@
     if (previous.kind === 'chapter') startChapter(previous.chapterRef);
     else if (previous.kind === 'daily') startDailyChallenge();
     else if (previous.kind === 'mistakes') startMistakeChallenge();
+    else if (previous.kind === 'originalMistake') startOriginalMistake(previous.originMistake);
   }
 
   // ---------- 错题本 ----------
@@ -1667,7 +1680,7 @@
     list.innerHTML = store.mistakes.map((item) => `<article class="mistake-item" data-mistake="${item.id}">
       <div><div class="mistake-meta"><span>${item.chapterIcon || '📘'} ${escapeHtml(item.chapterTitle)}</span><span>你的答案：${escapeHtml(item.userAnswer)}</span></div>
         <h4>${escapeHtml(item.question.prompt)}</h4><div class="mistake-explain"><b>正确答案：${escapeHtml(String(item.question.answer))}</b><br>${escapeHtml(item.question.explanation)}</div></div>
-      <button class="mistake-remove" data-remove="${item.id}">已弄懂，移除</button>
+      <div class="mistake-actions"><button class="mistake-original" data-original="${item.id}">原题重做</button><button class="mistake-remove" data-remove="${item.id}">已弄懂，移除</button></div>
     </article>`).join('');
   }
 
@@ -1781,6 +1794,8 @@
   $$('[data-close]').forEach((btn) => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
   $$('.modal-layer').forEach((layer) => layer.addEventListener('mousedown', (event) => { if (event.target === layer) closeModal(layer.id); }));
   $('#mistakeList').addEventListener('click', (event) => {
+    const original = event.target.closest('[data-original]');
+    if (original) { startOriginalMistake(original.dataset.original); return; }
     const btn = event.target.closest('[data-remove]'); if (!btn) return;
     store.mistakes = store.mistakes.filter((m) => m.id !== btn.dataset.remove); saveStore(); renderMistakes(); renderHome(); toast('已经掌握，错题已移除', 'success'); playCorrect();
   });

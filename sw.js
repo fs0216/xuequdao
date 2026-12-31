@@ -1,4 +1,4 @@
-const CACHE_NAME = 'xuequdao-v23';
+const CACHE_NAME = 'xuequdao-v24';
 const ASSETS = [
   './', './index.html', './practice.html',
   './css/game.css', './css/style.css', './css/visuals.css', './css/readability.css',
