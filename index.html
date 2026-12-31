@@ -8,9 +8,9 @@
   <title>学趣岛 · 游戏化多学科学习</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/visuals.css?v=24">
-  <link rel="stylesheet" href="css/game.css?v=24">
-  <link rel="stylesheet" href="css/readability.css?v=24">
+  <link rel="stylesheet" href="css/visuals.css?v=25">
+  <link rel="stylesheet" href="css/game.css?v=25">
+  <link rel="stylesheet" href="css/readability.css?v=25">
 </head>
 <body>
   <section class="lobby" id="lobbyView">
@@ -396,13 +396,23 @@
     </div>
   </div>
 
+  <div class="update-prompt-layer" id="updatePrompt" hidden>
+    <section class="update-prompt-card" role="dialog" aria-modal="false" aria-labelledby="updatePromptTitle">
+      <button class="update-prompt-x" id="updatePromptClose" aria-label="稍后更新">×</button>
+      <div class="update-prompt-head"><span>✨</span><div><small>发现新版本</small><h2 id="updatePromptTitle">学趣岛更新已准备好</h2></div></div>
+      <p id="updatePromptIntro">点击“立即更新”后页面会自动刷新并加载新功能。</p>
+      <ul id="updateNotes"></ul>
+      <div class="update-prompt-actions"><button class="secondary-btn" id="updateLaterBtn">稍后更新</button><button class="primary-btn" id="updateNowBtn">立即更新并刷新</button></div>
+    </section>
+  </div>
+
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
-  <script src="js/curriculum.js?v=24"></script>
-  <script src="js/generators.js?v=24"></script>
-  <script src="js/visuals.js?v=24"></script>
-  <script src="js/game.js?v=24"></script>
-  <script src="js/moregames.js?v=24"></script>
-  <script src="js/altgames.js?v=24"></script>
-  <script src="js/autoupdate.js?v=24"></script>
+  <script src="js/curriculum.js?v=25"></script>
+  <script src="js/generators.js?v=25"></script>
+  <script src="js/visuals.js?v=25"></script>
+  <script src="js/game.js?v=25"></script>
+  <script src="js/moregames.js?v=25"></script>
+  <script src="js/altgames.js?v=25"></script>
+  <script src="js/autoupdate.js?v=25"></script>
 </body>
 </html>

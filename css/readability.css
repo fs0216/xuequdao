@@ -181,7 +181,19 @@ body { color: #17344d; }
 .arcade-result-card > p { color: #4c6c83; font-size: 12px; }
 .arcade-result-card h1 { font-size: 27px; }
 
+/* 客户更新确认提示 */
+.update-prompt-layer { position: fixed; z-index: 260; inset: 0; padding: 18px; display: flex; align-items: flex-end; justify-content: flex-end; pointer-events: none; }
+.update-prompt-layer[hidden] { display: none; }
+.update-prompt-card { width: min(430px, 100%); padding: 18px; border: 1px solid #c8e1ef; border-radius: 20px; background: #fff; color: #173a56; box-shadow: 0 22px 55px rgba(20, 62, 94, .28), 0 0 0 5px rgba(78, 160, 217, .12); pointer-events: auto; animation: updatePromptIn .28s cubic-bezier(.2,.85,.2,1); }
+@keyframes updatePromptIn { from { opacity: 0; transform: translateY(16px) scale(.97); } }
+.update-prompt-x { float: right; width: 28px; height: 28px; border: 1px solid #d5e4ed; border-radius: 50%; background: #f5f9fc; color: #5e7a8f; font-size: 18px; line-height: 1; }
+.update-prompt-head { display: flex; align-items: center; gap: 10px; padding-right: 30px; } .update-prompt-head > span { width: 43px; height: 43px; flex: 0 0 43px; display: grid; place-items: center; border-radius: 13px; background: #fff2c9; font-size: 24px; } .update-prompt-head small { color: #3787ba; font-size: 10px; font-weight: 900; letter-spacing: .08em; } .update-prompt-head h2 { margin: 2px 0 0; color: #173e5e; font-size: 18px; }
+.update-prompt-card > p { margin: 12px 0 8px; color: #46677f; font-size: 12px; line-height: 1.6; }
+.update-prompt-card ul { margin: 0; padding: 10px 12px 10px 27px; border-radius: 12px; background: #f1f8fd; color: #31546f; font-size: 11px; line-height: 1.75; } .update-prompt-card ul:empty { display: none; }
+.update-prompt-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 13px; } .update-prompt-actions button { min-height: 38px; padding: 0 13px; font-size: 11px; }
+
 @media (max-width: 760px) {
+  .update-prompt-layer { padding: 10px; } .update-prompt-card { padding: 15px; border-radius: 17px; }
   .exam-config-grid { grid-template-columns: 1fr; }
   .exam-home-history { padding: 13px; border-radius: 16px; }
   .exam-home-history-head h3 { font-size: 17px; }

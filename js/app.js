@@ -1243,6 +1243,9 @@
     $('#gameChapterTitle').textContent = config.title;
     $('#gameChapterMeta').textContent = config.meta;
     $('#gameSoundBtn').classList.toggle('muted', !soundOn);
+    const returnLabel = config.kind === 'originalMistake' ? '返回错题本' : '返回地图';
+    $('#backToMapBtn b').textContent = returnLabel;
+    $('#resultMapBtn').textContent = returnLabel;
     buildQuestNodes();
     updateBossUI();
     renderQuestion();
@@ -1636,6 +1639,7 @@
   }
 
   function exitQuiz() {
+    const returnToMistakes = quiz && quiz.kind === 'originalMistake';
     $('#gameView').hidden = true;
     $('#homeView').hidden = false;
     $('#resultOverlay').hidden = true;
@@ -1643,7 +1647,8 @@
     $('#floatingFx').innerHTML = '';
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     renderHome();
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (returnToMistakes) openMistakes();
+    else window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
   function retryCurrentChallenge() {
