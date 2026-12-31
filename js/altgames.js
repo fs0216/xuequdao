@@ -127,12 +127,12 @@
       kind: 'rocket', unit: unit, stage: stage, active: true, over: false, paused: false, runId: 1,
       duration: 70, timeLeft: 70, elapsed: 0, progress: 0, score: 0, combo: 0, maxCombo: 0,
       correct: 0, answered: 0, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false,
-      guideStep: -1, pausedByGuide: false,
+      guideStep: -1, pausedByGuide: false, seenQuestions: new Set(),
     };
   }
   function rocketQuestion() {
     if (!current || !current.active || current.over) return;
-    var q = API.createQuestion(current.stage);
+    var q = API.createQuestion(current.stage, 'rocket', current.seenQuestions);
     current.questionNo++; current.question = q; current.locked = false; current.nextAt = 0;
     $('#rocketQuestionText').textContent = q.prompt; $('#rocketSkill').textContent = q.skill; $('#rocketQNum').textContent = '第 ' + current.questionNo + ' 题';
     renderArcadeVisual(q, '#rocketVisual', '#rocketQuestionCard');
@@ -219,12 +219,12 @@
       kind: 'bubble', unit: unit, stage: stage, active: true, over: false, runId: 1,
       duration: 50, timeLeft: 50, elapsed: 0, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0,
       hits: 0, goal: 12, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false,
-      guideStep: -1, pausedByGuide: false,
+      guideStep: -1, pausedByGuide: false, seenQuestions: new Set(),
     };
   }
   function bubbleQuestion() {
     if (!current || current.kind !== 'bubble' || !current.active || current.over) return;
-    var q = API.createQuestion(current.stage);
+    var q = API.createQuestion(current.stage, 'bubble', current.seenQuestions);
     current.questionNo++; current.question = q; current.locked = false; current.nextAt = 0;
     $('#bubbleQuestionText').textContent = q.prompt; $('#bubbleSkill').textContent = q.skill; $('#bubbleQNum').textContent = '第 ' + current.questionNo + ' 题'; $('#bubbleFeedback').hidden = true;
     renderArcadeVisual(q, '#bubbleVisual', '#bubbleQuestionCard');

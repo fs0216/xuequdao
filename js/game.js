@@ -569,25 +569,89 @@
       card.classList.remove('reaction-good', 'reaction-super', 'reaction-bad');
     }, 1100);
   }
-  function generateGameQuestion(stage) {
-    var baseChapter = gameChapterFor(stage);
-    var q = null;
-    for (var i = 0; i < 30; i++) {
-      try { q = generators.generateQuestions(baseChapter, 1)[0]; } catch (e) { q = null; }
-      if (q && q.kind !== 'interactive') break;
+  function gameModeChapter(stage, mode) {
+    var chapter = gameChapterFor(stage);
+    var cfg = Object.assign({}, chapter.cfg || {});
+    if (chapter.gen === 'addsub') {
+      if (mode === 'rocket') cfg.word = false;
+      if (mode === 'mole' || mode === 'memory') cfg.word = true;
+      if (mode === 'bridge') { chapter = Object.assign({}, chapter, { gen: 'mixed', cfg: { level: (Number(chapter.grade) || 2) >= 3 ? 2 : 1 } }); cfg = chapter.cfg; }
     }
-    if (!q || q.kind === 'interactive') {
-      var fallback = { id: 'fallback-math', gen: 'multiply', cfg: { min: 2, max: 6, word: true }, skills: ['表内乘法'] };
-      q = generators.generateQuestions(fallback, 1)[0];
+    if (chapter.gen === 'multiply' || chapter.gen === 'divide') {
+      var fixedTable = Number(cfg.min) === Number(cfg.max) && cfg.min ? Number(cfg.min) : 0;
+      if (mode === 'memory' && fixedTable) {
+        var inverseGen = chapter.gen === 'multiply' ? 'divide' : 'multiply';
+        chapter = Object.assign({}, chapter, { gen: inverseGen, cfg: inverseGen === 'divide' ? { min: fixedTable, max: fixedTable, word: true, concept: false } : { min: fixedTable, max: fixedTable, word: false, concept: false } });
+        cfg = chapter.cfg;
+      } else if (mode === 'rocket') { cfg.word = false; cfg.concept = false; }
+      else if (mode === 'mole' || mode === 'memory') { cfg.word = true; cfg.concept = false; }
+      else if (mode === 'bubble') { cfg.word = false; cfg.concept = chapter.gen === 'multiply'; }
+      else if (mode === 'bridge' && chapter.gen === 'multiply') {
+        var factor = Number(cfg.min) === Number(cfg.max) && cfg.min ? Number(cfg.min) : 0;
+        chapter = Object.assign({}, chapter, { gen: 'mulMix', cfg: { factors: factor ? [factor] : [2, 3, 4, 5, 6] } });
+        cfg = chapter.cfg;
+      } else if (mode === 'bridge') { cfg.word = true; cfg.concept = false; }
     }
-    return q;
+    if (chapter.gen === 'shapes' && mode === 'mole') cfg.level = 2;
+    if (chapter.gen === 'clock' && (mode === 'mole' || mode === 'bubble')) cfg.mode = 'minute';
+    if (chapter.gen === 'data' && mode === 'mole') cfg.mode = 'bar';
+    if (chapter.gen === 'direction' && mode === 'bridge') cfg.mode = 'advanced';
+    return Object.assign({}, chapter, { cfg: cfg });
+  }
+  function gameQuestionKey(question) {
+    return question.prompt + '|' + String(question.answer) + '|' + JSON.stringify(question.visual || null);
+  }
+  function gameQuestionScore(question, mode) {
+    var length = String(question.prompt || '').length;
+    var visual = Boolean(question.visual);
+    var multi = /一共|还剩|相差|平均|每个|先.*再|倍/.test(question.prompt);
+    if (mode === 'rocket') return (visual ? -30 : 18) - length * 1.2 + (question.kind === 'choice' ? 8 : 0);
+    if (mode === 'memory') return -length * 1.5 + (String(question.answer).length <= 6 ? 18 : -8) + (visual ? -12 : 0);
+    if (mode === 'bridge') return length * 1.4 + (multi ? 35 : 0) + ((question.prompt.match(/\d+/g) || []).length >= 3 ? 16 : 0);
+    if (mode === 'bubble') return (visual ? 28 : 0) + Math.min(45, length) + (question.kind === 'choice' ? 10 : 0);
+    if (mode === 'mole') return (visual ? 70 : 0) + (/多少|几|图|看图/.test(question.prompt) ? 18 : 0) - length * 0.35;
+    var hash = 0;
+    for (var index = 0; index < question.prompt.length; index += 1) hash = (hash * 31 + question.prompt.charCodeAt(index)) % 97;
+    return hash + (visual ? 8 : 0);
+  }
+  function generateGameQuestion(stage, mode, seen) {
+    mode = mode || 'defense';
+    var baseChapter = gameModeChapter(stage, mode);
+    var candidates = [];
+    var seenMap = seen || null;
+    for (var i = 0; i < 28; i++) {
+      var generated = null;
+      try { generated = generators.generateQuestions(baseChapter, 1)[0]; } catch (e) { generated = null; }
+      if (!generated || generated.kind === 'interactive') continue;
+      var signature = gameQuestionKey(generated);
+      if (seenMap && seenMap.has(signature)) continue;
+      if (!candidates.some(function (item) { return gameQuestionKey(item) === signature; })) candidates.push(generated);
+      if (candidates.length >= 12) break;
+    }
+    if (!candidates.length) {
+      for (var retry = 0; retry < 12; retry++) {
+        var relaxed = null;
+        try { relaxed = generators.generateQuestions(baseChapter, 1)[0]; } catch (e) { relaxed = null; }
+        if (relaxed && relaxed.kind !== 'interactive') { candidates.push(relaxed); break; }
+      }
+    }
+    if (!candidates.length) {
+      var fallback = { id: 'fallback-math', gen: 'multiply', cfg: { min: 2, max: 6, word: mode === 'bubble' || mode === 'bridge' }, skills: ['表内乘法'] };
+      candidates.push(generators.generateQuestions(fallback, 1)[0]);
+    }
+    candidates.sort(function (a, b) { return gameQuestionScore(b, mode) - gameQuestionScore(a, mode); });
+    var pool = shuffle(candidates.slice(0, Math.min(4, candidates.length)));
+    var chosen = pool[0];
+    chosen._gameMode = mode;
+    if (seenMap) seenMap.add(gameQuestionKey(chosen));
+    return chosen;
   }
   function newMathQuestion() {
     if (!game || !game.active || game.over) return;
     if (tutorialStep >= 0 && tutorialStep < 5) return;
     clearTimeout(questionTimer);
     questionLocked = false;
-    var q = generateGameQuestion(game.stage);
+    var q = generateGameQuestion(game.stage, 'defense', game.seenQuestions);
     var options = makeOptions(q);
     currentQuestion = { question: q, options: options, correctIndex: options.indexOf(String(q.answer)), number: ++questionSerial };
     $('#gameQuestionText').textContent = q.prompt;
@@ -713,6 +777,7 @@
       waves: getPack(), waveIndex: 0, waveClock: 0, queue: [], waitingNext: false, intermission: 0, nextWave: 0,
       sun: 200, score: 0, houseHp: 5, maxHouse: 5, wisdom: 0,
       stats: { answered: 0, correct: 0, streak: 0, maxStreak: 0 },
+      seenQuestions: new Set(),
       kills: 0, plants: [], enemies: [], projectiles: [], suns: [], particles: [], beams: [],
       cooldowns: { sunflower: 0, pea: 0, wall: 0, star: 0 }, selectedSeed: 'sunflower', shovel: false,
       skySunTimer: 3.5, shake: 0, storm: 0, flash: 0, hpMul: hard ? 1.2 : 1, speedMul: hard ? 1.1 : 1,
@@ -1297,6 +1362,12 @@
     spawnSun: function (x, y, value) { if (game) game.suns.push({ x: x || 500, y: y || 300, startY: y || 300, targetY: y || 300, value: value || 25, age: 0, floating: true, speed: 0 }); },
     damageAll: function (amount) { if (game) game.enemies.slice().forEach(function (e) { damageEnemy(e, amount || 999, 'storm'); }); },
     nextQuestion: function () { if (game && game.active && !game.over) newMathQuestion(); },
+    generateProbe: function (mode, count) {
+      var unit = units.find(function (u) { return u.id === selectedUnitId; }) || units[0];
+      var stage = unit.stages.find(function (s) { return s.id === selectedStageId; }) || unit.stages[0];
+      var seen = new Set();
+      return Array.from({ length: count || 8 }, function () { return generateGameQuestion(stage, mode, seen); });
+    },
     advance: function (seconds) {
       if (!game || !game.active || game.over) return;
       var steps = Math.max(1, Math.round((seconds || 0.1) / 0.05));
@@ -1315,8 +1386,8 @@
       var book = TEXTBOOKS.find(function (b) { return b.id === store.textbook; }) || TEXTBOOKS[0];
       return meta.label + (store.semester === 1 ? '上册' : '下册') + ' · ' + getUnitLabel(unit) + ' · ' + unit.title + ' · ' + book.label;
     },
-    createQuestion: function (stage) {
-      var question = generateGameQuestion(stage);
+    createQuestion: function (stage, mode, seen) {
+      var question = generateGameQuestion(stage, mode || 'defense', seen);
       var options = makeOptions(question);
       return {
         question: question, options: options, correctIndex: options.indexOf(String(question.answer)), visual: question.visual || null,

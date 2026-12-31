@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-adventure-v22';
+const CACHE_NAME = 'xuequdao-v23';
 const ASSETS = [
   './', './index.html', './practice.html',
   './css/game.css', './css/style.css', './css/visuals.css', './css/readability.css',

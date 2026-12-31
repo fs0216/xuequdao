@@ -374,7 +374,7 @@
   }
 
   function examQuestionKey(question) {
-    return question.prompt + '|' + question.answer + '|' + JSON.stringify(question.options || null);
+    return question.prompt + '|' + question.answer + '|' + JSON.stringify(question.visual || null);
   }
 
   function uniqueExamPool(questions) {
@@ -648,6 +648,35 @@
     return out;
   }
 
+  function buildChallengeProblems(grade, count, offset) {
+    const out = [];
+    for (let index = 0; index < count; index += 1) {
+      const variant = (index + (offset || 0)) % 4;
+      let prompt; let answer; let explanation;
+      if (grade <= 1) {
+        const a = 10 + Math.floor(Math.random() * 9); const b = 2 + Math.floor(Math.random() * 6); const c = 1 + Math.floor(Math.random() * 5);
+        if (variant === 0) { answer = a - b + c; prompt = '树上有 ' + a + ' 只小鸟，飞走 ' + b + ' 只，又飞来 ' + c + ' 只。现在一共有多少只？'; explanation = a + ' − ' + b + ' + ' + c + ' = ' + answer + '（只）。'; }
+        else if (variant === 1) { answer = a + b - c; prompt = '盒子里有 ' + a + ' 块糖，又放进 ' + b + ' 块，送给同学 ' + c + ' 块。还剩多少块？'; explanation = a + ' + ' + b + ' − ' + c + ' = ' + answer + '（块）。'; }
+        else if (variant === 2) { answer = a + b + c; prompt = '一班有 ' + a + ' 人，二班有 ' + b + ' 人，三班有 ' + c + ' 人。三个班一共有多少人？'; explanation = a + ' + ' + b + ' + ' + c + ' = ' + answer + '（人）。'; }
+        else { const total = a + b + c; answer = total - b - c; prompt = '停车场原有 ' + total + ' 辆车，先开走 ' + b + ' 辆，又开走 ' + c + ' 辆。还剩多少辆？'; explanation = total + ' − ' + b + ' − ' + c + ' = ' + answer + '（辆）。'; }
+      } else if (grade === 2) {
+        const a = 2 + Math.floor(Math.random() * 8); const b = 2 + Math.floor(Math.random() * 8); let c = 1 + Math.floor(Math.random() * 8);
+        if (variant === 0) { answer = a * b + c; prompt = '每盒有 ' + a + ' 支彩笔，买 ' + b + ' 盒后又多买 ' + c + ' 支。一共有多少支？'; explanation = a + ' × ' + b + ' + ' + c + ' = ' + answer + '（支）。'; }
+        else if (variant === 1) { const product = a * b; if (c >= product) c = Math.max(1, product - 1); answer = product - c; prompt = '每盒有 ' + a + ' 个面包，' + b + ' 盒一共有多少个？吃掉 ' + c + ' 个后还剩多少个？'; explanation = a + ' × ' + b + ' − ' + c + ' = ' + answer + '（个）。'; }
+        else if (variant === 2) { const groups = 3 + Math.floor(Math.random() * 4); const per = 2 + Math.floor(Math.random() * 6); const total = groups * per; answer = total - per * 2; prompt = total + ' 个苹果平均分成 ' + groups + ' 份，拿走其中 2 份，还剩多少个？'; explanation = '每份 ' + total + ' ÷ ' + groups + ' = ' + per + ' 个，还剩 ' + (groups - 2) + ' 份：' + per + ' × ' + (groups - 2) + ' = ' + answer + '（个）。'; }
+        else { answer = (a + b) * 3; prompt = '每组有 ' + a + ' 名男生和 ' + b + ' 名女生，3 组一共有多少人？'; explanation = '每组 ' + a + ' + ' + b + ' = ' + (a + b) + ' 人，3 组共 ' + (a + b) + ' × 3 = ' + answer + '（人）。'; }
+      } else {
+        const a = 12 + Math.floor(Math.random() * 28); const b = 3 + Math.floor(Math.random() * 7); const c = 4 + Math.floor(Math.random() * 12);
+        if (variant === 0) { answer = (a + c) * b; prompt = '图书角故事书有 ' + a + ' 本，科普书有 ' + c + ' 本，科技书的本数是它们的 ' + b + ' 倍。科技书有多少本？'; explanation = '先求故事书和科普书共 ' + a + ' + ' + c + ' = ' + (a + c) + ' 本，再乘 ' + b + '，得到 ' + answer + ' 本。'; }
+        else if (variant === 1) { const safe = Math.min(c, Math.floor((a * b - 1) / 4)); answer = a * b - safe * 4; prompt = '每箱有 ' + a + ' 瓶水，共 ' + b + ' 箱。运走 ' + safe + ' 组，每组 4 瓶，还剩多少瓶？'; explanation = a + ' × ' + b + ' − ' + safe + ' × 4 = ' + answer + '（瓶）。'; }
+        else if (variant === 2) { const groups = 4 + Math.floor(Math.random() * 5); const people = 3 + Math.floor(Math.random() * 5); const per = 4 + Math.floor(Math.random() * 6); const total = groups * people * per; answer = per; prompt = total + ' 个练习本平均分给 ' + groups + ' 个班，每班有 ' + people + ' 人，平均每人分多少本？'; explanation = total + ' ÷ ' + groups + ' ÷ ' + people + ' = ' + answer + '（本）。'; }
+        else { answer = a * b + c * 2; prompt = '每张成人票 ' + a + ' 元，买 ' + b + ' 张；每张儿童票 2 元，买 ' + c + ' 张。一共要花多少元？'; explanation = a + ' × ' + b + ' + 2 × ' + c + ' = ' + answer + '（元）。'; }
+      }
+      out.push(makeExamInput(prompt, answer, explanation));
+    }
+    return out;
+  }
+
   function examComplexity(question) {
     const prompt = String(question.prompt || '');
     let score = prompt.length;
@@ -671,6 +700,7 @@
     const primaryPool = collectExamPool(primaryChapters, scope === 'whole' ? 14 : 55);
     const backupPool = collectExamPool(chapters, scope === 'whole' ? 8 : 16);
     const arithmeticPool = buildQuickCalculations(grade, 18, difficulty);
+    const challengeProblems = difficulty === 'challenge' ? buildChallengeProblems(grade, 8, 0) : [];
 
     const charts = buildChartQuestions(difficulty);
     const choiceSources = uniqueExamPool([
@@ -685,7 +715,9 @@
     });
     const visualChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && q.visual; }), enhanced);
     const normalChoices = rankExamQuestions(choiceSources.filter(function (q) { return q !== charts.choiceQuestion && !q.visual; }), enhanced);
-    const choices = [charts.choiceQuestion].concat(visualChoices.slice(0, 3), normalChoices.slice(0, 5));
+    const challengeChoices = challengeProblems.slice(0, 4).map(convertExamChoice).filter(Boolean);
+    const poolChoicesNeeded = Math.max(0, 9 - 1 - challengeChoices.length);
+    const choices = [charts.choiceQuestion].concat(challengeChoices, visualChoices.slice(0, Math.min(2, poolChoicesNeeded)), normalChoices.slice(0, Math.max(0, poolChoicesNeeded - Math.min(2, poolChoicesNeeded)))).slice(0, 9);
     while (choices.length < 9) {
       const converted = convertExamChoice(arithmeticPool[choices.length % arithmeticPool.length]);
       if (converted) choices.push(converted);
@@ -699,7 +731,9 @@
     ]);
     const visualFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && q.visual; }), enhanced);
     const normalFills = rankExamQuestions(fillSources.filter(function (q) { return q !== charts.inputQuestion && !q.visual; }), enhanced);
-    const fills = [charts.inputQuestion].concat(visualFills.slice(0, 2), normalFills.slice(0, 8));
+    const challengeFills = challengeProblems.slice(4, 8);
+    const poolFillsNeeded = Math.max(0, 11 - 1 - challengeFills.length);
+    const fills = [charts.inputQuestion].concat(challengeFills, visualFills.slice(0, Math.min(2, poolFillsNeeded)), normalFills.slice(0, Math.max(0, poolFillsNeeded - Math.min(2, poolFillsNeeded)))).slice(0, 11);
     while (fills.length < 11) fills.push(arithmeticPool[fills.length % arithmeticPool.length]);
     const judges = buildJudgeQuestions(grade, 10);
     const quick = buildQuickCalculations(grade, 12, difficulty);
@@ -1089,8 +1123,61 @@
   // ---------- 闯关与出题 ----------
   function currentChapters() { return getChapters(store.settings.grade, store.settings.semester, store.settings.textbook); }
 
+  function practiceQuestionKey(question) {
+    if (question.kind === 'interactive') return 'interactive|' + question.prompt + '|' + JSON.stringify(question.data || null);
+    return 'normal|' + question.prompt + '|' + String(question.answer) + '|' + JSON.stringify(question.visual || null);
+  }
+
+  function generateChapterQuestions(chapter, count) {
+    const grade = Number(chapter.grade) || store.settings.grade;
+    const semester = Number(chapter.semester) || store.settings.semester;
+    const textbook = chapter.textbook || store.settings.textbook;
+    const scopeChapters = getChapters(grade, semester, textbook);
+    const output = [];
+    const seen = new Set();
+    let interactiveCount = 0;
+    function collect(source, limit) {
+      if (!source || output.length >= count) return;
+      let generated = [];
+      try { generated = shuffle(generateQuestions(source, Math.max(50, count * 3))); } catch (_) { generated = []; }
+      let added = 0;
+      generated.forEach(function (question) {
+        if (!question || output.length >= count || added >= limit) return;
+        const key = practiceQuestionKey(question);
+        if (seen.has(key)) return;
+        if (question.kind === 'interactive' && interactiveCount >= 2) return;
+        seen.add(key);
+        output.push(question);
+        added += 1;
+        if (question.kind === 'interactive') interactiveCount += 1;
+      });
+    }
+    collect(chapter, count);
+    if (output.length < count) {
+      const unitChapters = chapter.unitId ? scopeChapters.filter(function (item) { return item.unitId === chapter.unitId && item.id !== chapter.id; }) : [];
+      shuffle(unitChapters).forEach(function (item) { if (output.length < count) collect(item, count - output.length); });
+    }
+    if (output.length < count) {
+      shuffle(scopeChapters.filter(function (item) { return item.id !== chapter.id; })).forEach(function (item) {
+        if (output.length < count) collect(item, count - output.length);
+      });
+    }
+    if (output.length < count) {
+      const otherSemester = getChapters(grade, semester === 1 ? 2 : 1, textbook);
+      shuffle(otherSemester).forEach(function (item) { if (output.length < count) collect(item, count - output.length); });
+    }
+    if (output.length < count) {
+      buildQuickCalculations(grade, 80, 'advanced').forEach(function (question) {
+        if (output.length >= count || seen.has(practiceQuestionKey(question))) return;
+        seen.add(practiceQuestionKey(question));
+        output.push(question);
+      });
+    }
+    return output.slice(0, count);
+  }
+
   function startChapter(chapter) {
-    const questions = generateQuestions(chapter, CHAPTER_QUESTION_COUNT);
+    const questions = generateChapterQuestions(chapter, CHAPTER_QUESTION_COUNT);
     if (questions.length < 1) { toast('题目生成失败，请稍后再试。', 'error'); return; }
     const isBoss = chapter.stageType === 'boss';
     const stageMeta = chapter.unitId
@@ -1772,6 +1859,7 @@
     get exam() { return exam; },
     get history() { return store.examHistory || []; },
     startExam,
+    generateChapterQuestions,
   };
 
 })();

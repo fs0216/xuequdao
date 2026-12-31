@@ -185,6 +185,7 @@
     adventureUnit('g2a_p1', 4, '校园小导游', '🧭', '#8a78e6', '综合实践：辨认东、南、西、北，会看简单路线并设计校园参观路线。', [
       adventureStage('g2a_p1_s1', '方向小达人', '🧭', 'direction', { interactive: 'route' }, ['东南西北', '方向迷宫']),
       adventureStage('g2a_p1_s2', '校园小讲堂', '🏫', 'direction', { mode: 'basic' }, ['辨认方向', '描述路线']),
+      adventureStage('g2a_p1_boss', '单元挑战：校园导航王', '👑', 'unitBoss', { pool: [{ gen: 'direction', cfg: { mode: 'basic' } }, { gen: 'direction', cfg: { mode: 'advanced' } }, { gen: 'direction', cfg: { interactive: 'route' } }] }, ['辨认方向', '设计路线'], 'boss', '迷路小精灵'),
     ]),
     adventureUnit('g2a_u4', 5, '厘米和米', '📏', '#e9a637', '认识长度单位厘米和米，建立 1 厘米、1 米的长度观念，认识线段。', [
       adventureStage('g2a_u4_s1', '认识厘米', '📐', 'units', { kind: 'length', focus: 'cm' }, ['1厘米', '用厘米测量']),
@@ -196,6 +197,7 @@
     adventureUnit('g2a_p2', 6, '身体上的尺子', '🖐️', '#ef7394', '综合实践：认识“1 拃”“1 庹”“一步”等身体尺，用身体尺估测物体长度。', [
       adventureStage('g2a_p2_s1', '认识身体尺', '🖐️', 'units', { kind: 'body', focus: 'recognize' }, ['一拃', '一庹', '一步']),
       adventureStage('g2a_p2_s2', '用身体尺估测', '📏', 'units', { kind: 'body', focus: 'estimate' }, ['估测长度', '选择身体尺']),
+      adventureStage('g2a_p2_boss', '单元挑战：身体尺大师', '👑', 'unitBoss', { pool: [{ gen: 'units', cfg: { kind: 'body', focus: 'recognize' } }, { gen: 'units', cfg: { kind: 'body', focus: 'estimate' } }, { gen: 'units', cfg: { kind: 'body', focus: 'mix' } }] }, ['身体尺辨认', '估测长度'], 'boss', '橡皮擦怪兽'),
     ]),
     adventureUnit('g2a_u5', 7, '7~9的表内乘、除法', '🚀', '#39a9c5', '熟练运用 7~9 的乘法口诀求积、求商，解决两步和综合实际问题。', [
       adventureStage('g2a_u5_s1', '7的乘法口诀', '7️⃣', 'multiply', { min: 7, max: 7 }, ['7的乘法口诀', '熟练计算']),

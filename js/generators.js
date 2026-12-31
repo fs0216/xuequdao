@@ -154,7 +154,7 @@
     const symbol = op === 'add' ? '+' : '−';
     const names = [['小猴', '桃子', '🍑'], ['小兔', '胡萝卜', '🥕'], ['小熊', '蜂蜜', '🍯'], ['小狐狸', '枫叶', '🍁']];
     const [who, thing, icon] = pick(names);
-    const word = (max <= 20 || Math.random() < 0.3) && (op === 'add' || a <= 20);
+    const word = cfg.word === true || (cfg.word !== false && (max <= 20 || Math.random() < 0.3) && (op === 'add' || a <= 20));
     const prompt = word
       ? op === 'add' ? `${who}先摘了 ${a} 个${thing}，又摘了 ${b} 个。一共有多少个${thing}？` : `${who}有 ${a} 个${thing}，送出去 ${b} 个，还剩多少个？`
       : `算一算：${a} ${symbol} ${b} = （　）`;
@@ -406,8 +406,9 @@
       return input(`用竖式计算：${a} × ${b} = （　）`, a * b, `${a} × ${b} 可以拆成 ${partial.join(' + ')}，合起来是 ${a * b}。`, { type: 'array', rows: Math.min(b, 12), cols: Math.min(a, 12), hidden: a > 12 || b > 12 });
     }
     const lo = cfg.min || 2, hi = Math.max(lo, cfg.max || 9);
-    const a = rand(lo, hi), b = rand(lo, hi);
-    if (cfg.word || Math.random() < 0.25) {
+    const fixedFactor = lo === hi ? lo : null;
+    const a = fixedFactor || rand(lo, hi), b = fixedFactor ? rand(1, 9) : rand(lo, hi);
+    if (cfg.word === true || (cfg.word !== false && Math.random() < 0.25)) {
       const sum = a + b;
       return choice(`每盒有 ${a} 支彩笔，${b} 盒一共有多少支？`, a * b, [a + b, a * b + a, Math.max(0, a * b - b)], `求 ${b} 个 ${a} 是多少，用乘法：${a} × ${b} = ${a * b}。`, { type: 'array', rows: b, cols: a });
     }
@@ -712,7 +713,15 @@
       const east = dir.includes('东'), north = dir.includes('北');
       return choice(`从 A 点出发，先向${east ? '东' : '西'}走 300 米，再向${north ? '北' : '南'}走 400 米到达 B 点。B 点在 A 点的什么方向？`, dir, ['东北', '东南', '西北', '西南'].filter((x) => x !== dir), `先向${east ? '右（东）' : '左（西）'}，再向${north ? '上（北）' : '下（南）'}，合起来就是${dir}方向。`, { type: 'compass', dir });
     }
-    const turns = [['面向北方，向右转后面对哪个方向？', '东方', ['南方', '西方', '北方']], ['面向东方，向左转后面对哪个方向？', '北方', ['南方', '西方', '东方']], ['面向南方，向后转后面对哪个方向？', '北方', ['东方', '西方', '南方']], ['早晨太阳升起的方向是哪个方向？', '东方', ['西方', '南方', '北方']]];
+    const directionNames = ['北', '东', '南', '西'];
+    const turns = [];
+    directionNames.forEach((dir, index) => {
+      [['向右转', 1], ['向左转', 3], ['向后转', 2]].forEach((turn) => {
+        const answerIndex = (index + turn[1]) % 4;
+        turns.push(['面向' + dir + '方，' + turn[0] + '后面对哪个方向？', directionNames[answerIndex] + '方', directionNames.filter((_, i) => i !== answerIndex).map((name) => name + '方')]);
+      });
+    });
+    turns.push(['早晨太阳升起的方向是哪个方向？', '东方', ['西方', '南方', '北方']], ['傍晚太阳落下的方向是哪个方向？', '西方', ['东方', '南方', '北方']]);
     const [q, ans, opts] = pick(turns);
     return choice(q, ans, opts, '地图上通常按“上北下南、左西右东”确定方向。', { type: 'compass', dir: ans });
   };

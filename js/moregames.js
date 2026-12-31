@@ -132,13 +132,13 @@
 
   // ===== 数学打地鼠 =====
   function startMole(unit, stage) {
-    current = { kind: 'mole', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 50, timeLeft: 50, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, hits: 0, goal: 10, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false };
+    current = { kind: 'mole', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 50, timeLeft: 50, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, hits: 0, goal: 10, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false, seenQuestions: new Set() };
     $('#moleScope').textContent = API.getScopeLabel(unit); $('#moleStageTitle').textContent = stage.title + ' · 数学打地鼠';
     moleQuestion(); moleRender();
   }
   function moleQuestion() {
     if (!current || current.over) return;
-    var q = API.createQuestion(current.stage); current.questionNo += 1; current.question = q; current.locked = false; current.nextAt = 0;
+    var q = API.createQuestion(current.stage, 'mole', current.seenQuestions); current.questionNo += 1; current.question = q; current.locked = false; current.nextAt = 0;
     $('#moleQuestionText').textContent = q.prompt; $('#moleSkill').textContent = q.skill; $('#moleQNum').textContent = '第 ' + current.questionNo + ' 题'; $('#moleFeedback').hidden = true;
     renderVisual(q, '#moleVisual', '.arcade-question-card');
     var positions = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, q.options.length);
@@ -203,13 +203,13 @@
 
   // ===== 智慧过河 =====
   function startBridge(unit, stage) {
-    current = { kind: 'bridge', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 90, timeLeft: 90, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, hits: 0, goal: 12, lives: 3, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false };
+    current = { kind: 'bridge', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 90, timeLeft: 90, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, hits: 0, goal: 12, lives: 3, questionNo: 0, question: null, locked: false, nextAt: 0, finishAt: 0, pendingWin: false, seenQuestions: new Set() };
     $('#bridgeScope').textContent = API.getScopeLabel(unit); $('#bridgeStageTitle').textContent = stage.title + ' · 智慧过河';
     bridgeQuestion(); bridgeRender();
   }
   function bridgeQuestion() {
     if (!current || current.over) return;
-    var q = API.createQuestion(current.stage); current.questionNo += 1; current.question = q; current.locked = false; current.nextAt = 0;
+    var q = API.createQuestion(current.stage, 'bridge', current.seenQuestions); current.questionNo += 1; current.question = q; current.locked = false; current.nextAt = 0;
     $('#bridgeQuestionText').textContent = q.prompt; $('#bridgeSkill').textContent = q.skill; $('#bridgeQNum').textContent = '第 ' + current.questionNo + ' 题'; $('#bridgeFeedback').hidden = true;
     renderVisual(q, '#bridgeVisual', '.arcade-question-card');
     $('#bridgeAnswers').innerHTML = q.options.map(function (option, index) {
@@ -272,7 +272,7 @@
 
   // ===== 算式翻牌赛 =====
   function startMemory(unit, stage) {
-    current = { kind: 'memory', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 90, timeLeft: 90, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, round: 1, totalRounds: 3, pairGoal: 4, matchesInRound: 0, cards: [], flipped: [], matched: {}, locked: false, mismatchUntil: 0, nextRoundAt: 0, finishAt: 0, pendingWin: false, pairs: [] };
+    current = { kind: 'memory', unit: unit, stage: stage, active: true, over: false, pausedByGuide: false, runId: 1, elapsed: 0, duration: 90, timeLeft: 90, score: 0, combo: 0, maxCombo: 0, correct: 0, answered: 0, round: 1, totalRounds: 3, pairGoal: 4, matchesInRound: 0, cards: [], flipped: [], matched: {}, locked: false, mismatchUntil: 0, nextRoundAt: 0, finishAt: 0, pendingWin: false, pairs: [], seenQuestions: new Set() };
     $('#memoryScope').textContent = API.getScopeLabel(unit); $('#memoryStageTitle').textContent = stage.title + ' · 算式翻牌赛';
     memoryRoundSetup(); memoryRender();
   }
@@ -280,7 +280,7 @@
     if (!current || current.over) return;
     var pairs = [], used = {};
     for (var attempt = 0; pairs.length < 4 && attempt < 50; attempt++) {
-      var q = API.createQuestion(current.stage), answer = String(q.answer);
+      var q = API.createQuestion(current.stage, 'memory', current.seenQuestions), answer = String(q.answer);
       if (used[answer]) continue; used[answer] = true; pairs.push({ id: pairs.length, question: q, answer: answer });
     }
     var cards = [];
